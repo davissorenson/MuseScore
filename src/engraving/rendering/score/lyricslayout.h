@@ -84,6 +84,9 @@ private:
     static void addToSkyline(System* system, staff_idx_t staffIdx, LayoutContext& ctx, const LyricsVersesMap& lyricsVersesAbove,
                              const LyricsVersesMap& lyricsVersesBelow);
 
+    static String extractLeadingVerseNumber(const String& text);
+    static std::map<int, String> buildVerseNumberMap(Score* score, staff_idx_t staffIdx);
+
     static double lyricsLineStartX(LyricsLineSegment* item);
     static double lyricsLineEndX(LyricsLineSegment* item, const Lyrics* endLyrics = nullptr);
     static void adjustLyricsLineYOffset(LyricsLineSegment* item, const Lyrics* endLyrics = nullptr);

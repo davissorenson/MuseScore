@@ -150,6 +150,9 @@ enum class Sid : short {
     lyricsCenterDashedSyllables,
     lyricsMoveVersesTogether,
 
+    lyricsRepeatVerseNumber,
+    lyricsRepeatedVerseNumberOffset,
+
     lyricsOddFontFace,
     lyricsOddFontSize,
     lyricsOddLineSpacing,

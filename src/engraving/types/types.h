@@ -115,6 +115,7 @@ enum class ElementType : unsigned char {
     EXPRESSION,
     BEAM,
     LYRICS,
+    LYRICS_LABEL,
     FIGURED_BASS,
     FIGURED_BASS_ITEM,
     MARKER,
@@ -340,6 +341,7 @@ constexpr bool autoplaceAppliesToType(ElementType type)
 const static std::unordered_set<ElementType> TEXTBASE_TYPES {
     ElementType::TEXT,
     ElementType::LYRICS,
+    ElementType::LYRICS_LABEL,
     ElementType::DYNAMIC,
     ElementType::EXPRESSION,
     ElementType::FINGERING,
