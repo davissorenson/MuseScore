@@ -50,6 +50,9 @@ class LyricsLabel final : public TextBase
 public:
     LyricsLabel(DummyParentOr<ChordRest> parent);
     LyricsLabel(const LyricsLabel&);
+    ~LyricsLabel() override;
+
+    static size_t debugLiveCount();
 
     LyricsLabel* clone() const override { return new LyricsLabel(*this); }
 
