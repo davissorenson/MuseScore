@@ -139,7 +139,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(lyricsCenterDashedSyllables,                false),
     styleDef(lyricsMoveVersesTogether,                   true),
 
-    styleDef(lyricsRepeatVerseNumber,                    true),
+    styleDef(lyricsRepeatVerseNumber,                    false),
     styleDef(lyricsRepeatedVerseNumberOffset,            1.0_sp),
 
     styleDef(lyricsOddFontFace,                          "Edwin"),
