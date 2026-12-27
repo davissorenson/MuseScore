@@ -65,6 +65,7 @@ public:
     static void computeVerticalPositions(System* system, LayoutContext& ctx);
 
     static void addVerseNumbers(System* system, LayoutContext& ctx);
+    static void removeVerseNumber(Lyrics* lyrics, LayoutContext& ctx);
     static Shape shapeWithVerseNumber(const Lyrics* lyrics);
 
 private:
@@ -92,7 +93,7 @@ private:
 
     static void addVerseNumbers(const LyricsVersesMap& lyricsVerses, LayoutContext& ctx);
     static LyricsVerseNumber* createVerseNumber(Lyrics* lyrics, LayoutContext& ctx);
-    static void removeVerseNumbers(Measure* measure);
+    static void removeVerseNumbers(Measure* measure, LayoutContext& ctx);
     static Shape highResShapeWithVerseNumber(const Lyrics* lyrics);
 
     static double lyricsLineStartX(LyricsLineSegment* item);

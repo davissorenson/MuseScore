@@ -57,6 +57,7 @@
 namespace mu::engraving {
 class DummyParent;
 class EngravingItem;
+class Lyrics;
 class MeasureBase;
 class Part;
 class Page;
@@ -249,6 +250,8 @@ public:
 
     const std::unordered_set<System*>& systemsNeedingCentering() const { return m_systemsNeedingCentering; }
 
+    const std::unordered_set<const Lyrics*>& lyricsWithSelectedVerseNumber() const { return m_lyricsWithSelectedVerseNumber; }
+
     bool mustRecomputeHeadersFooters() const { return m_mustRecomputeHeadersFooters; }
 
     double totalBracketsWidth() const { return m_totalBracketsWidth; }
@@ -290,6 +293,8 @@ public:
     void removeSystemNeedingCentering(System* s) { m_systemsNeedingCentering.erase(s); }
     void clearSystemsNeedingCentering() { m_systemsNeedingCentering.clear(); }
 
+    void addLyricsWithSelectedVerseNumber(const Lyrics* l) { m_lyricsWithSelectedVerseNumber.insert(l); }
+
     void setMustRecomputeHeadersFooters(bool val) { m_mustRecomputeHeadersFooters = val; }
 
     void setTotalBracketsWidth(double val) { m_totalBracketsWidth = val; }
@@ -322,6 +327,8 @@ private:
     bool m_rangeDone = false;
 
     std::unordered_set<System*> m_systemsNeedingCentering; // systems which have been laid out and still need SystemLayout::centerElementsBetweenStaves
+
+    std::unordered_set<const Lyrics*> m_lyricsWithSelectedVerseNumber; // the verse number was removed, and must be selected again when it is added
 
     bool m_mustRecomputeHeadersFooters = false; // we may need to re-compute headers/footers after laying out all pages if they contained a page count
 

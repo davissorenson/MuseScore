@@ -855,20 +855,30 @@ TEST_F(Engraving_LyricsTests, HideVerseNumber)
     const Lyrics* second = verseAt(score, 0, 0, 1);
     ASSERT_TRUE(first->verseNumber());
 
-    // Hiding and showing a selected number, together with a note
-    auto edit = [&](void (*func)(Transaction&, Score*)) {
+    // Hide and show a number which is selected together with a note
+    Note* note = toChord(chordRestAt(score, 0, 1))->upNote();
+    auto select = [&]() {
         score->select(first->verseNumber());
-        score->select(toChord(chordRestAt(score, 0, 1))->upNote(), SelectType::ADD);
-        ASSERT_EQ(score->selection().elements().size(), 2);
+        score->select(note, SelectType::ADD);
+    };
+
+    auto expectSelected = [&]() {
+        EXPECT_EQ(score->selection().elements().size(), 2);
+        EXPECT_TRUE(muse::contains(score->selection().elements(), static_cast<EngravingItem*>(first->verseNumber())));
+        EXPECT_TRUE(first->verseNumber()->selected());
+        EXPECT_TRUE(note->selected());
+    };
+
+    auto edit = [&](void (*func)(Transaction&, Score*)) {
         score->setSelectionChanged(false);
         score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction& tx) {
             func(tx, score);
         });
-        // The number was created again, so it is no longer selected
-        EXPECT_EQ(score->selection().elements().size(), 1);
-        EXPECT_TRUE(score->selectionChanged());
         ASSERT_TRUE(first->verseNumber());
         ASSERT_TRUE(second->verseNumber());
+        // The number was created again, and selected again
+        expectSelected();
+        EXPECT_TRUE(score->selectionChanged());
     };
 
     auto expectVisible = [&](bool visible) {
@@ -878,6 +888,8 @@ TEST_F(Engraving_LyricsTests, HideVerseNumber)
         EXPECT_TRUE(second->verseNumber()->visible());
     };
 
+    select();
+    expectSelected();
     edit(EditVisibility::toggleVisible);
     expectVisible(false);
 
@@ -886,6 +898,8 @@ TEST_F(Engraving_LyricsTests, HideVerseNumber)
     expectVisible(true);
     score->undoRedo(false, &ed);
     expectVisible(false);
+
+    select();
 
     edit(EditVisibility::toggleVisible);
     expectVisible(true);
@@ -900,6 +914,11 @@ TEST_F(Engraving_LyricsTests, HideVerseNumber)
     });
     EXPECT_FALSE(first->verseNumber()->visible());
     EXPECT_TRUE(first->verseNumberVisible());
+
+    // A number which is not added again is deselected
+    setStyle(score, Sid::lyricsShowVerseNumbers, false);
+    ASSERT_FALSE(first->verseNumber());
+    EXPECT_EQ(score->selection().elements(), std::vector<EngravingItem*>({ note }));
 
     delete score;
 }

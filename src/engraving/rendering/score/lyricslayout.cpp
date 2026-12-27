@@ -763,7 +763,7 @@ void LyricsLayout::addVerseNumbers(System* system, LayoutContext& ctx)
 
     for (MeasureBase* mb : system->measures()) {
         if (mb->isMeasure()) {
-            removeVerseNumbers(toMeasure(mb));
+            removeVerseNumbers(toMeasure(mb), ctx);
         }
     }
 
@@ -812,6 +812,9 @@ void LyricsLayout::addVerseNumbers(const LyricsVersesMap& lyricsVerses, LayoutCo
         ldata->setPos(x, y);
 
         lyrics->setVerseNumber(number);
+        if (ctx.state().lyricsWithSelectedVerseNumber().contains(lyrics)) {
+            ctx.select(number, SelectType::ADD);
+        }
         lyrics->segment()->createShape(lyrics->chordRest()->vStaffIdx());
     }
 }
@@ -830,7 +833,15 @@ LyricsVerseNumber* LyricsLayout::createVerseNumber(Lyrics* lyrics, LayoutContext
     return number;
 }
 
-void LyricsLayout::removeVerseNumbers(Measure* measure)
+void LyricsLayout::removeVerseNumber(Lyrics* lyrics, LayoutContext& ctx)
+{
+    if (lyrics->verseNumber() && lyrics->verseNumber()->selected()) {
+        ctx.mutState().addLyricsWithSelectedVerseNumber(lyrics);
+    }
+    lyrics->setVerseNumber(nullptr);
+}
+
+void LyricsLayout::removeVerseNumbers(Measure* measure, LayoutContext& ctx)
 {
     for (Segment& segment : measure->segments()) {
         if (!segment.isChordRestType()) {
@@ -842,7 +853,7 @@ void LyricsLayout::removeVerseNumbers(Measure* measure)
             }
             for (Lyrics* lyrics : toChordRest(item)->lyrics()) {
                 if (lyrics->verseNumber()) {
-                    lyrics->setVerseNumber(nullptr);
+                    removeVerseNumber(lyrics, ctx);
                     segment.createShape(item->vStaffIdx());
                 }
             }

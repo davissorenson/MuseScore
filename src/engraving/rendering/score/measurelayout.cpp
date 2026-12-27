@@ -61,6 +61,7 @@
 #include "chordlayout.h"
 #include "horizontalspacing.h"
 #include "layoutcontext.h"
+#include "lyricslayout.h"
 #include "mmrestlayout.h"
 #include "modifydom.h"
 #include "parenthesislayout.h"
@@ -287,7 +288,7 @@ void MeasureLayout::layoutMeasure(MeasureBase* currentMB, LayoutContext& ctx)
                     if (cr) {
                         for (Lyrics* l : cr->lyrics()) {
                             if (l) {
-                                l->setVerseNumber(nullptr); // added again when the system is complete
+                                LyricsLayout::removeVerseNumber(l, ctx); // added again when the system is complete
                                 TLayout::layoutLyrics(l, ctx);
                             }
                         }
