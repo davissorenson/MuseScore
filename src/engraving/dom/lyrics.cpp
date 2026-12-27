@@ -69,6 +69,7 @@ Lyrics::Lyrics(const Lyrics& l)
     m_ticks     = l.m_ticks;
     m_syllabic  = l.m_syllabic;
     m_separator = 0;
+    m_verseNumberVisible = l.m_verseNumberVisible;
 }
 
 Lyrics::~Lyrics()
@@ -125,6 +126,9 @@ void Lyrics::remove(EngravingItem* el)
 
 void Lyrics::setVerseNumber(LyricsVerseNumber* n)
 {
+    if (m_verseNumber && m_verseNumber->selected()) {
+        score()->deselect(m_verseNumber);
+    }
     delete m_verseNumber;
     m_verseNumber = n;
 }
@@ -419,6 +423,8 @@ PropertyValue Lyrics::getProperty(Pid propertyId) const
         return m_verse;
     case Pid::AVOID_BARLINES:
         return m_avoidBarlines;
+    case Pid::VERSE_NUMBER_VISIBLE:
+        return m_verseNumberVisible;
     default:
         return TextBase::getProperty(propertyId);
     }
@@ -486,6 +492,9 @@ bool Lyrics::setProperty(Pid propertyId, const PropertyValue& v)
     case Pid::AVOID_BARLINES:
         m_avoidBarlines = v.toBool();
         break;
+    case Pid::VERSE_NUMBER_VISIBLE:
+        m_verseNumberVisible = v.toBool();
+        break;
     case Pid::VISIBLE:
         setVisible(v.toBool());
         break;
@@ -518,6 +527,8 @@ PropertyValue Lyrics::propertyDefault(Pid id) const
         return 0;
     case Pid::AVOID_BARLINES:
         return style().styleB(Sid::lyricsAvoidBarlines);
+    case Pid::VERSE_NUMBER_VISIBLE:
+        return true;
     case Pid::POSITION:
         if (isMelisma()) {
             return style().styleV(Sid::lyricsMelismaAlign).value<Align>().horizontal;
@@ -641,8 +652,22 @@ static const ElementStyle lyricsVerseNumberElementStyle {};
 
 LyricsVerseNumber::LyricsVerseNumber(Lyrics* parent)
     : TextBase(ElementType::LYRICS_VERSE_NUMBER, parent, TextStyleType::DEFAULT,
-               ElementFlag::ON_STAFF | ElementFlag::GENERATED | ElementFlag::NOT_SELECTABLE)
+               ElementFlag::ON_STAFF | ElementFlag::GENERATED)
 {
     initElementStyle(&lyricsVerseNumberElementStyle);
+}
+
+PropertyValue LyricsVerseNumber::getProperty(Pid id) const
+{
+    // The Properties panel disables the controls of properties without a value
+    return id == Pid::VISIBLE ? TextBase::getProperty(id) : PropertyValue();
+}
+
+void LyricsVerseNumber::undoChangeProperty(Pid id, const PropertyValue& v, PropertyFlags)
+{
+    // The layout deletes this item and creates it again, so the undo stack must only refer to the lyrics
+    if (id == Pid::VISIBLE) {
+        lyrics()->undoChangeProperty(Pid::VERSE_NUMBER_VISIBLE, v);
+    }
 }
 }

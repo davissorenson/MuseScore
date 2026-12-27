@@ -94,6 +94,10 @@ public:
     LyricsVerseNumber* verseNumber() const { return m_verseNumber; }
     void setVerseNumber(LyricsVerseNumber* n);
 
+    // Whether to show a verse number if this is the first syllable of its verse in the system
+    bool verseNumberVisible() const { return m_verseNumberVisible; }
+    void setVerseNumberVisible(bool v) { m_verseNumberVisible = v; }
+
     void scanElements(std::function<void(EngravingItem*)> func) override;
 
     bool isMelisma() const;
@@ -127,6 +131,7 @@ private:
     LyricsSyllabic m_syllabic = LyricsSyllabic::SINGLE;
     LyricsLine* m_separator = nullptr;
     LyricsVerseNumber* m_verseNumber = nullptr;
+    bool m_verseNumberVisible = true;
     bool m_needRemoveInvalidSegments = false;
     bool m_avoidBarlines = true;
 };
@@ -135,6 +140,7 @@ private:
 //   LyricsVerseNumber
 ///   Automatic verse number at the start of a system.
 ///   Created by the layout, and not saved in the score.
+///   The only property which can be changed is its visibility, which is stored in the lyrics.
 ///   \cond PLUGIN_API \private \endcond
 //---------------------------------------------------------
 
@@ -154,6 +160,11 @@ public:
 
     Lyrics* lyrics() const { return toLyrics(ownershipParent()); }
     Color color() const override { return lyrics()->color(); }
+    bool isUnlinkedFromMaster() const override { return lyrics()->isUnlinkedFromMaster(); }
+
+    using EngravingObject::undoChangeProperty;
+    PropertyValue getProperty(Pid id) const override;
+    void undoChangeProperty(Pid id, const PropertyValue& v, PropertyFlags ps) override;
 };
 
 //---------------------------------------------------------

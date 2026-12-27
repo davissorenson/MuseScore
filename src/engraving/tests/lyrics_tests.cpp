@@ -24,16 +24,20 @@
 
 #include <gtest/gtest.h>
 
+#include "engraving/dom/chord.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/lyrics.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/note.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/system.h"
 #include "engraving/dom/utils.h"
 #include "engraving/editing/editdata.h"
 #include "engraving/editing/editlyrics.h"
+#include "engraving/editing/editvisibility.h"
 #include "engraving/editing/transaction/transaction.h"
+#include "engraving/editing/transaction/undostack.h"
 #include "utils/scorerw.h"
 
 using namespace mu::engraving;
@@ -838,6 +842,134 @@ TEST_F(Engraving_LyricsTests, VerseNumbersBeforeDash)
             EXPECT_GE(dash.x2() - dash.x1(), style.styleAbsolute(Sid::lyricsDashMinLength) - 1e-6);
         }
     }
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, HideVerseNumber)
+{
+    MasterScore* score = readVerseNumbersScore();
+    ASSERT_TRUE(score);
+
+    const Lyrics* first = verseAt(score, 0, 0, 0);
+    const Lyrics* second = verseAt(score, 0, 0, 1);
+    ASSERT_TRUE(first->verseNumber());
+
+    // Hiding and showing a selected number, together with a note
+    auto edit = [&](void (*func)(Transaction&, Score*)) {
+        score->select(first->verseNumber());
+        score->select(toChord(chordRestAt(score, 0, 1))->upNote(), SelectType::ADD);
+        ASSERT_EQ(score->selection().elements().size(), 2);
+        score->setSelectionChanged(false);
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction& tx) {
+            func(tx, score);
+        });
+        // The number was created again, so it is no longer selected
+        EXPECT_EQ(score->selection().elements().size(), 1);
+        EXPECT_TRUE(score->selectionChanged());
+        ASSERT_TRUE(first->verseNumber());
+        ASSERT_TRUE(second->verseNumber());
+    };
+
+    auto expectVisible = [&](bool visible) {
+        EXPECT_EQ(first->verseNumber()->visible(), visible);
+        EXPECT_EQ(first->verseNumberVisible(), visible);
+        EXPECT_TRUE(first->visible());
+        EXPECT_TRUE(second->verseNumber()->visible());
+    };
+
+    edit(EditVisibility::toggleVisible);
+    expectVisible(false);
+
+    EditData ed;
+    score->undoRedo(true, &ed);
+    expectVisible(true);
+    score->undoRedo(false, &ed);
+    expectVisible(false);
+
+    edit(EditVisibility::toggleVisible);
+    expectVisible(true);
+    edit(EditVisibility::setSelectedElementsInvisible);
+    expectVisible(false);
+    edit(EditVisibility::setSelectedElementsVisible);
+    expectVisible(true);
+
+    // The number of an invisible syllable is invisible
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        verseAt(score, 0, 0, 0)->undoChangeProperty(Pid::VISIBLE, false);
+    });
+    EXPECT_FALSE(first->verseNumber()->visible());
+    EXPECT_TRUE(first->verseNumberVisible());
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, HiddenVerseNumberTakesNoSpace)
+{
+    MasterScore* score = readVerseNumbersScore(false);
+    ASSERT_TRUE(score);
+
+    // A long distance, so that visible numbers move the first note of the system
+    setStyle(score, Sid::lyricsVerseNumberPad, Spatium(10.0));
+    const ChordRest* cr = chordRestAt(score, 8, 0);
+    const double x = cr->pageX();
+
+    setStyle(score, Sid::lyricsShowVerseNumbers, true);
+    LyricsVerseNumber* number = verseAt(score, 8, 0, 0)->verseNumber();
+    ASSERT_TRUE(number);
+    EXPECT_GT(cr->pageX(), x + 1.0);
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        number->undoChangeProperty(Pid::VISIBLE, false);
+    });
+    EXPECT_NEAR(cr->pageX(), x, 1e-6);
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, SaveHiddenVerseNumber)
+{
+    MasterScore* score = readVerseNumbersScore();
+    ASSERT_TRUE(score);
+
+    Lyrics* lyrics = verseAt(score, 0, 0, 0);
+    EXPECT_FALSE(String::fromUtf8(ScoreRW::writeElement(lyrics)).contains(u"verseNumberVisible"));
+
+    lyrics->setVerseNumberVisible(false);
+    EXPECT_TRUE(String::fromUtf8(ScoreRW::writeElement(lyrics)).contains(u"<verseNumberVisible>0</verseNumberVisible>"));
+
+    Lyrics* read = toLyrics(ScoreRW::writeReadElement(lyrics));
+    ASSERT_TRUE(read);
+    EXPECT_FALSE(read->verseNumberVisible());
+    delete read;
+
+    Lyrics* copy = lyrics->clone();
+    EXPECT_FALSE(copy->verseNumberVisible());
+    delete copy;
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, OnlyVisibilityOfVerseNumbersCanBeChanged)
+{
+    MasterScore* score = readVerseNumbersScore();
+    ASSERT_TRUE(score);
+
+    LyricsVerseNumber* number = verseAt(score, 0, 0, 0)->verseNumber();
+    ASSERT_TRUE(number);
+    EXPECT_TRUE(number->getProperty(Pid::VISIBLE).isValid());
+
+    for (Pid pid : { Pid::COLOR, Pid::OFFSET, Pid::Z, Pid::AUTOPLACE, Pid::FONT_SIZE }) {
+        EXPECT_FALSE(number->getProperty(pid).isValid());
+    }
+
+    const size_t index = score->undoStack()->currentIndex();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        number->undoChangeProperty(Pid::OFFSET, PointF(1.0, 1.0));
+        number->reset();
+    });
+    EXPECT_EQ(score->undoStack()->currentIndex(), index);
+    EXPECT_TRUE(number->offset().isNull());
 
     delete score;
 }

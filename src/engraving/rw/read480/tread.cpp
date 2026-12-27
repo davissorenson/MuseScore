@@ -3198,6 +3198,7 @@ bool TRead::readProperties(Lyrics* l, XmlReader& e, ReadContext& ctx)
         l->setSyllabic(TConv::fromXml(e.readAsciiText(), LyricsSyllabic::SINGLE));
     } else if (tag == "ticks_f") {
         l->setTicks(e.readFraction());
+    } else if (TRead::readProperty(l, tag, e, ctx, Pid::VERSE_NUMBER_VISIBLE)) {
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::PLACEMENT)) {
     } else if (tag == "LyricsLine") {
         LyricsLine* ll = Factory::createLyricsLine(l);

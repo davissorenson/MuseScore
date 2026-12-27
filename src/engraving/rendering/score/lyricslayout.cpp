@@ -289,7 +289,7 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
     const MStyle& style = item->style();
 
     double startX = lyricsLineStartX(item);
-    if (item->isSingleEndType() && endLyrics && endLyrics->verseNumber()) {
+    if (item->isSingleEndType() && endLyrics && endLyrics->verseNumber() && endLyrics->verseNumber()->visible()) {
         // Start after the verse number
         const LyricsVerseNumber* number = endLyrics->verseNumber();
         const double numberRightEdge = number->pageX() - system->pageX() + number->ldata()->bbox().right();
@@ -820,7 +820,7 @@ LyricsVerseNumber* LyricsLayout::createVerseNumber(Lyrics* lyrics, LayoutContext
 {
     LyricsVerseNumber* number = new LyricsVerseNumber(lyrics);
     number->setTrack(lyrics->track());
-    number->setVisible(lyrics->visible());
+    number->setVisible(lyrics->visible() && lyrics->verseNumberVisible());
     number->setFamily(lyrics->family());
     number->setSize(lyrics->size());
     number->setSizeIsSpatiumDependent(lyrics->sizeIsSpatiumDependent());
@@ -852,13 +852,14 @@ void LyricsLayout::removeVerseNumbers(Measure* measure)
 
 //---------------------------------------------------------
 //   shapeWithVerseNumber
-//    The shape of the lyrics together with their verse number, relative to the lyrics
+//    The shape of the lyrics together with their verse number, relative to the lyrics.
+//    An invisible verse number takes no space
 //---------------------------------------------------------
 
 Shape LyricsLayout::shapeWithVerseNumber(const Lyrics* lyrics)
 {
     Shape shape = lyrics->shape();
-    if (const LyricsVerseNumber* number = lyrics->verseNumber()) {
+    if (const LyricsVerseNumber* number = lyrics->verseNumber(); number && number->visible()) {
         shape.add(number->shape().translate(number->pos()));
     }
     return shape;
@@ -867,7 +868,7 @@ Shape LyricsLayout::shapeWithVerseNumber(const Lyrics* lyrics)
 Shape LyricsLayout::highResShapeWithVerseNumber(const Lyrics* lyrics)
 {
     Shape shape = lyrics->highResShape();
-    if (const LyricsVerseNumber* number = lyrics->verseNumber()) {
+    if (const LyricsVerseNumber* number = lyrics->verseNumber(); number && number->visible()) {
         shape.add(number->highResShape().translated(number->pos()));
     }
     return shape;

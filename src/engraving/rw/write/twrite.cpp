@@ -271,6 +271,8 @@ void TWrite::writeItem(const EngravingItem* item, XmlWriter& xml, WriteContext& 
         break;
     case ElementType::LYRICS:       write(item_cast<const Lyrics*>(item), xml, ctx);
         break;
+    case ElementType::LYRICS_VERSE_NUMBER: // created by the layout, so there is nothing to write
+        break;
     case ElementType::LYRICSLINE:  write(item_cast<const LyricsLine*>(item), xml, ctx);
         break;
     case ElementType::MARKER:       write(item_cast<const Marker*>(item), xml, ctx);
@@ -2395,6 +2397,7 @@ void TWrite::write(const Lyrics* item, XmlWriter& xml, WriteContext& ctx)
         xml.tag("syllabic", TConv::toXml(item->syllabic()));
     }
     writeProperty(item, xml, Pid::LYRIC_TICKS);
+    writeProperty(item, xml, Pid::VERSE_NUMBER_VISIBLE);
     writeProperty(item, xml, Pid::CENTER_BETWEEN_STAVES);
 
     writeProperties(toTextBase(item), xml, ctx, true);

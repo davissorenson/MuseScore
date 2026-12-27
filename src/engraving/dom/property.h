@@ -535,6 +535,8 @@ enum class Pid : short {
 
     SHARED_PART_ENABLED,
 
+    VERSE_NUMBER_VISIBLE,
+
     END
 };
 

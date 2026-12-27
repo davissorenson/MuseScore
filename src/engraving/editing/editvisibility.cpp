@@ -44,14 +44,22 @@ using namespace mu::engraving;
 void EditVisibility::setSelectedElementsVisible(Transaction& tx, Score* score)
 {
     for (EngravingItem* e : score->selection().elements()) {
-        tx.push(new ChangeProperty(e, Pid::VISIBLE, true));
+        if (e->isLyricsVerseNumber()) {
+            undoChangeVisible(tx, e, true);
+        } else {
+            tx.push(new ChangeProperty(e, Pid::VISIBLE, true));
+        }
     }
 }
 
 void EditVisibility::setSelectedElementsInvisible(Transaction& tx, Score* score)
 {
     for (EngravingItem* e : score->selection().elements()) {
-        tx.push(new ChangeProperty(e, Pid::VISIBLE, false));
+        if (e->isLyricsVerseNumber()) {
+            undoChangeVisible(tx, e, false);
+        } else {
+            tx.push(new ChangeProperty(e, Pid::VISIBLE, false));
+        }
     }
 }
 
