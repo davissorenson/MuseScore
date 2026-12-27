@@ -409,6 +409,8 @@ void EditStyle::classBegin()
         { StyleId::lyricsDashMaxLength,     false, lyricsDashMaxLength,     resetLyricsDashMaxLength },
         { StyleId::lyricsDashMaxDistance,   false, lyricsDashMaxDistance,   resetLyricsDashMaxDistance },
         { StyleId::lyricsDashForce,         false, lyricsDashForce,         resetLyricsDashForce },
+        { StyleId::lyricsShowVerseNumbers,  false, lyricsShowVerseNumbers,  resetLyricsShowVerseNumbers },
+        { StyleId::lyricsVerseNumberPad,    false, lyricsVerseNumberPad,    resetLyricsVerseNumberPad },
         { StyleId::lyricsAlignVerseNumber,  false, lyricsAlignVerseNumber,  resetLyricsAlignVerseNumber },
         { StyleId::lyricsLineThickness,     false, lyricsLineThickness,     resetLyricsLineThickness },
         { StyleId::lyricsMelismaPad,        false, lyricsMelismaPad,        resetLyricsMelismaPad },
@@ -2170,6 +2172,8 @@ void EditStyle::setValues()
     resetLyricsDashMaxDistance->setEnabled(lyricsDashMaxDistance->isEnabled() && styleValue(StyleId::lyricsDashMaxDistance)
                                            != defaultStyleValue(StyleId::lyricsDashMaxDistance));
 
+    enableStyleWidget(StyleId::lyricsVerseNumberPad, styleValue(StyleId::lyricsShowVerseNumbers).toBool());
+
     updateParenthesisIndicatingTiesGroupState();
     updateOversizedNoteheadsState();
 
@@ -2464,6 +2468,10 @@ void EditStyle::valueChanged(int i)
                                           || styleValue(StyleId::lyricsMaxDashCount).toInt() > 1);
         resetLyricsDashMaxDistance->setEnabled(lyricsDashMaxDistance->isEnabled() && styleValue(StyleId::lyricsDashMaxDistance)
                                                != defaultStyleValue(StyleId::lyricsDashMaxDistance));
+    }
+
+    if (idx == StyleId::lyricsShowVerseNumbers) {
+        enableStyleWidget(StyleId::lyricsVerseNumberPad, styleValue(StyleId::lyricsShowVerseNumbers).toBool());
     }
 }
 

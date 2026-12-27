@@ -10866,7 +10866,7 @@
                    </property>
                   </widget>
                  </item>
-                 <item row="4" column="2">
+                 <item row="6" column="2">
                   <widget class="QToolButton" name="resetLyricsAlignVerseNumber">
                    <property name="maximumSize">
                     <size>
@@ -11034,7 +11034,7 @@
                    </property>
                   </widget>
                  </item>
-                 <item row="4" column="0" colspan="2">
+                 <item row="6" column="0" colspan="2">
                   <widget class="QCheckBox" name="lyricsAlignVerseNumber">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -11285,7 +11285,66 @@
                    </property>
                   </widget>
                  </item>
-                 <item row="5" column="0" colspan="2">
+                 <item row="4" column="0" colspan="2">
+                  <widget class="QCheckBox" name="lyricsShowVerseNumbers">
+                   <property name="accessibleName">
+                    <string>Show verse numbers</string>
+                   </property>
+                   <property name="text">
+                    <string>Show verse numbers</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="2">
+                  <widget class="QToolButton" name="resetLyricsShowVerseNumbers">
+                   <property name="toolTip">
+                    <string>Reset to default</string>
+                   </property>
+                   <property name="accessibleName">
+                    <string>Reset 'Show verse numbers'</string>
+                   </property>
+                   <property name="text">
+                    <string notr="true"/>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="5" column="0">
+                  <widget class="QLabel" name="label_lyricsVerseNumberPad">
+                   <property name="text">
+                    <string>Space after verse number:</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>lyricsVerseNumberPad</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="5" column="1">
+                  <widget class="QDoubleSpinBox" name="lyricsVerseNumberPad">
+                   <property name="keyboardTracking">
+                    <bool>false</bool>
+                   </property>
+                   <property name="suffix">
+                    <string>sp</string>
+                   </property>
+                   <property name="singleStep">
+                    <double>0.100000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="5" column="2">
+                  <widget class="QToolButton" name="resetLyricsVerseNumberPad">
+                   <property name="toolTip">
+                    <string>Reset to default</string>
+                   </property>
+                   <property name="accessibleName">
+                    <string>Reset 'Space after verse number'</string>
+                   </property>
+                   <property name="text">
+                    <string notr="true"/>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="7" column="0" colspan="2">
                   <widget class="QCheckBox" name="lyricsUseLegacyStackingOrder">
                    <property name="accessibleName">
                     <string>Use legacy stacking order</string>
@@ -11295,7 +11354,7 @@
                    </property>
                   </widget>
                  </item>
-                 <item row="5" column="2">
+                 <item row="7" column="2">
                   <widget class="QToolButton" name="resetLyricsStackingOrder">
                    <property name="toolTip">
                     <string>Reset to default</string>
@@ -11308,7 +11367,7 @@
                    </property>
                   </widget>
                  </item>
-                 <item row="6" column="0" colspan="2">
+                 <item row="8" column="0" colspan="2">
                   <widget class="QCheckBox" name="lyricsMoveVersesTogether">
                    <property name="accessibleName">
                     <string>Keep spacing between verses constant</string>
@@ -11318,7 +11377,7 @@
                    </property>
                   </widget>
                  </item>
-                 <item row="6" column="2">
+                 <item row="8" column="2">
                   <widget class="QToolButton" name="resetLyricsMoveVersesTogether">
                    <property name="toolTip">
                     <string>Reset to default</string>
@@ -14532,6 +14591,10 @@ followed by dashes</string>
   <tabstop>resetLyricsAutoCenterOnVocalStaves</tabstop>
   <tabstop>lyricsAvoidBarlines</tabstop>
   <tabstop>resetLyricsAvoidBarlines</tabstop>
+  <tabstop>lyricsShowVerseNumbers</tabstop>
+  <tabstop>resetLyricsShowVerseNumbers</tabstop>
+  <tabstop>lyricsVerseNumberPad</tabstop>
+  <tabstop>resetLyricsVerseNumberPad</tabstop>
   <tabstop>lyricsAlignVerseNumber</tabstop>
   <tabstop>resetLyricsAlignVerseNumber</tabstop>
   <tabstop>lyricsUseLegacyStackingOrder</tabstop>
