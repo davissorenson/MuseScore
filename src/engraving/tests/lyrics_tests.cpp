@@ -802,6 +802,46 @@ TEST_F(Engraving_LyricsTests, VerseNumbersOnFirstSyllable)
     delete score;
 }
 
+TEST_F(Engraving_LyricsTests, VerseNumbersBeforeDash)
+{
+    MasterScore* score = readVerseNumbersScore();
+    ASSERT_TRUE(score);
+
+    // Split a word of each verse between the first two systems
+    const size_t second = secondSystemStart(score);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        for (int verse : { 0, 1 }) {
+            verseAt(score, second - 1, 3, verse)->undoChangeProperty(Pid::SYLLABIC, int(LyricsSyllabic::BEGIN));
+            verseAt(score, second, 0, verse)->undoChangeProperty(Pid::SYLLABIC, int(LyricsSyllabic::END));
+        }
+    });
+    ASSERT_EQ(secondSystemStart(score), second);
+
+    const MStyle& style = score->style();
+    for (LyricsDashSystemStart dashStart : { LyricsDashSystemStart::STANDARD, LyricsDashSystemStart::UNDER_HEADER,
+                                             LyricsDashSystemStart::UNDER_FIRST_NOTE }) {
+        setStyle(score, Sid::lyricsDashPosAtStartOfSystem, int(dashStart));
+        for (int verse : { 0, 1 }) {
+            const Lyrics* lyrics = verseAt(score, second, 0, verse);
+            const LyricsVerseNumber* number = lyrics->verseNumber();
+            ASSERT_TRUE(number);
+            const LyricsLine* line = verseAt(score, second - 1, 3, verse)->separator();
+            ASSERT_TRUE(line);
+            ASSERT_EQ(line->spannerSegments().size(), 2);
+            const LyricsLineSegment* segment = toLyricsLineSegment(line->spannerSegments().back());
+            ASSERT_EQ(segment->ldata()->dashes().size(), 1);
+
+            const LineF& dash = segment->ldata()->dashes().front();
+            EXPECT_GE(segment->pageX() + dash.x1(),
+                      number->pageX() + number->ldata()->bbox().right() + style.styleAbsolute(Sid::lyricsVerseNumberPad) - 1e-6);
+            EXPECT_LE(segment->pageX() + dash.x2(), lyrics->pageX() + lyrics->ldata()->bbox().left() + 1e-6);
+            EXPECT_GE(dash.x2() - dash.x1(), style.styleAbsolute(Sid::lyricsDashMinLength) - 1e-6);
+        }
+    }
+
+    delete score;
+}
+
 TEST_F(Engraving_LyricsTests, VerseNumbersInContinuousView)
 {
     MasterScore* score = readVerseNumbersScore();

@@ -289,6 +289,12 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
     const MStyle& style = item->style();
 
     double startX = lyricsLineStartX(item);
+    if (item->isSingleEndType() && endLyrics && endLyrics->verseNumber()) {
+        // Start after the verse number
+        const LyricsVerseNumber* number = endLyrics->verseNumber();
+        const double numberRightEdge = number->pageX() - system->pageX() + number->ldata()->bbox().right();
+        startX = std::max(startX, numberRightEdge + style.styleAbsolute(Sid::lyricsVerseNumberPad));
+    }
     double endX = 0.0;
     if (endCR) {
         endX = lyricsLineEndX(item, endLyrics);
@@ -785,11 +791,14 @@ void LyricsLayout::addVerseNumbers(const LyricsVersesMap& lyricsVerses, LayoutCo
         }
     }
 
-    // Numbers on the same segment are aligned with each other, to the left of the widest syllable
+    // Numbers on the same segment are aligned with each other, to the left of the widest syllable.
+    // If a syllable continues a word from the previous system, leave room for its dash after the number
+    const double spaceForDash = ctx.conf().styleAbsolute(Sid::lyricsDashMinLength) + ctx.conf().styleAbsolute(Sid::lyricsDashPad);
     auto xInSegment = [](const Lyrics* lyrics) { return lyrics->chordRest()->x() + lyrics->ldata()->pos().x(); };
     std::map<const Segment*, double> leftEdges;
     for (const Lyrics* lyrics : firstLyrics) {
-        const double leftEdge = xInSegment(lyrics) + lyrics->ldata()->bbox().left();
+        const bool continuesWord = lyrics->syllabic() == LyricsSyllabic::MIDDLE || lyrics->syllabic() == LyricsSyllabic::END;
+        const double leftEdge = xInSegment(lyrics) + lyrics->ldata()->bbox().left() - (continuesWord ? spaceForDash : 0.0);
         auto it = leftEdges.emplace(lyrics->segment(), leftEdge).first;
         it->second = std::min(it->second, leftEdge);
     }
