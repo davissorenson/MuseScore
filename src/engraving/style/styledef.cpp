@@ -118,6 +118,8 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(lyricsDashForce,                            true),
     styleDef(lyricsDashFirstAndLastGapAreHalf,           true),
     styleDef(lyricsAlignVerseNumber,                     true),
+    styleDef(lyricsShowVerseNumbers,                     false),
+    styleDef(lyricsVerseNumberPad,                       0.5_sp),   // the space between an automatic verse number and the lyrics
     styleDef(lyricsLineThickness,                        0.1_sp),
     styleDef(lyricsMelismaAlign,                         Align(AlignH::LEFT, AlignV::BASELINE)),
 

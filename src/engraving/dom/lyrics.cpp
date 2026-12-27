@@ -76,6 +76,7 @@ Lyrics::~Lyrics()
     if (m_separator) {
         remove(m_separator);
     }
+    delete m_verseNumber;
 }
 
 TranslatableString Lyrics::subtypeUserName() const
@@ -116,6 +117,28 @@ void Lyrics::remove(EngravingItem* el)
     } else {
         LOGD("Lyrics::remove: unknown element %s", el->typeName());
     }
+}
+
+//---------------------------------------------------------
+//   setVerseNumber
+//---------------------------------------------------------
+
+void Lyrics::setVerseNumber(LyricsVerseNumber* n)
+{
+    delete m_verseNumber;
+    m_verseNumber = n;
+}
+
+//---------------------------------------------------------
+//   scanElements
+//---------------------------------------------------------
+
+void Lyrics::scanElements(std::function<void(EngravingItem*)> func)
+{
+    if (m_verseNumber) {
+        m_verseNumber->scanElements(func);
+    }
+    TextBase::scanElements(func);
 }
 
 //---------------------------------------------------------
@@ -608,5 +631,18 @@ void Lyrics::removeInvalidSegments()
             undoChangeProperty(Pid::SYLLABIC, int(LyricsSyllabic::END));
         }
     }
+}
+
+//---------------------------------------------------------
+//   LyricsVerseNumber
+//---------------------------------------------------------
+
+static const ElementStyle lyricsVerseNumberElementStyle {};
+
+LyricsVerseNumber::LyricsVerseNumber(Lyrics* parent)
+    : TextBase(ElementType::LYRICS_VERSE_NUMBER, parent, TextStyleType::DEFAULT,
+               ElementFlag::ON_STAFF | ElementFlag::GENERATED | ElementFlag::NOT_SELECTABLE)
+{
+    initElementStyle(&lyricsVerseNumberElementStyle);
 }
 }

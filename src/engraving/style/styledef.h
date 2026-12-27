@@ -130,6 +130,8 @@ enum class Sid : short {
     lyricsDashForce,
     lyricsDashFirstAndLastGapAreHalf,
     lyricsAlignVerseNumber,
+    lyricsShowVerseNumbers,
+    lyricsVerseNumberPad,
     lyricsLineThickness,
     lyricsMelismaAlign,
     lyricsMelismaPad,

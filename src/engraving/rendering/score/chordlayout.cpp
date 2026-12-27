@@ -69,6 +69,7 @@
 #include "beamlayout.h"
 #include "beamtremololayout.h"
 #include "horizontalspacing.h"
+#include "lyricslayout.h"
 #include "parenthesislayout.h"
 #include "restlayout.h"
 #include "slurtielayout.h"
@@ -3838,7 +3839,7 @@ Shape ChordLayout::chordRestShape(const ChordRest* item)
             if (!l || l->xmlText().empty()) {
                 continue;
             }
-            RectF bbox = l->ldata()->bbox().translated(l->pos());
+            RectF bbox = LyricsLayout::shapeWithVerseNumber(l).bbox().translated(l->pos());
             shape.addHorizontalSpacing(l, bbox.left(), bbox.right());
         }
     }

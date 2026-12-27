@@ -53,6 +53,7 @@
 #include "arpeggiolayout.h"
 #include "measurelayout.h"
 #include "horizontalspacing.h"
+#include "lyricslayout.h"
 #include "masklayout.h"
 #include "tremololayout.h"
 #include "slurtielayout.h"
@@ -413,6 +414,8 @@ void ScoreHorizontalViewLayout::collectLinearSystem(LayoutContext& ctx)
     }
 
     SystemLayout::hideEmptyStaves(system, ctx, true);
+
+    LyricsLayout::addVerseNumbers(system, ctx);
 
     system->setWidth(curSystemWidth);
 }

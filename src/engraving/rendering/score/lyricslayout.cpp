@@ -671,7 +671,8 @@ SkylineLine LyricsLayout::createSkylineForVerse(int verse, bool north, const Lyr
         const LyricsVerse& lyricsVerse = lyricsVerses.at(verse);
         for (Lyrics* lyrics : lyricsVerse.lyrics()) {
             if (lyrics->addToSkyline()) {
-                Shape lyricsShape = lyrics->highResShape().translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
+                Shape lyricsShape
+                    = highResShapeWithVerseNumber(lyrics).translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
                 lyricsSkyline.add(lyricsShape);
             }
         }
@@ -713,7 +714,7 @@ void LyricsLayout::addToSkyline(System* system, staff_idx_t staffIdx, LayoutCont
         for (Lyrics* lyrics : lyricsVerse.lyrics()) {
             if (lyrics->addToSkyline()) {
                 Shape lyricsShape
-                    = lyrics->highResShape().translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
+                    = highResShapeWithVerseNumber(lyrics).translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
                 skyline.north().add(lyricsShape.adjust(0.0, -lyricsVerticalPadding, 0.0, 0.0));
             }
         }
@@ -729,7 +730,7 @@ void LyricsLayout::addToSkyline(System* system, staff_idx_t staffIdx, LayoutCont
         for (Lyrics* lyrics : lyricsVerse.lyrics()) {
             if (lyrics->addToSkyline()) {
                 Shape lyricsShape
-                    = lyrics->highResShape().translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
+                    = highResShapeWithVerseNumber(lyrics).translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
                 skyline.south().add(lyricsShape.adjust(0.0, 0.0, 0.0, lyricsVerticalPadding));
             }
         }
@@ -740,6 +741,127 @@ void LyricsLayout::addToSkyline(System* system, staff_idx_t staffIdx, LayoutCont
             }
         }
     }
+}
+
+//---------------------------------------------------------
+// addVerseNumbers
+//  Number the first syllable of each verse in the system. Call this only once the system has its complete
+//  set of measures, because a verse can start in any of them
+//---------------------------------------------------------
+
+void LyricsLayout::addVerseNumbers(System* system, LayoutContext& ctx)
+{
+    if (!ctx.conf().styleB(Sid::lyricsShowVerseNumbers)) {
+        return;
+    }
+
+    for (MeasureBase* mb : system->measures()) {
+        if (mb->isMeasure()) {
+            removeVerseNumbers(toMeasure(mb));
+        }
+    }
+
+    for (staff_idx_t staffIdx = 0; staffIdx < system->staves().size(); ++staffIdx) {
+        if (!system->staff(staffIdx)->show()) {
+            continue;
+        }
+        LyricsVersesMap lyricsVersesAbove;
+        LyricsVersesMap lyricsVersesBelow;
+        collectLyricsVerses(staffIdx, system, lyricsVersesAbove, lyricsVersesBelow);
+        addVerseNumbers(lyricsVersesAbove, ctx);
+        addVerseNumbers(lyricsVersesBelow, ctx);
+    }
+}
+
+void LyricsLayout::addVerseNumbers(const LyricsVersesMap& lyricsVerses, LayoutContext& ctx)
+{
+    std::vector<Lyrics*> firstLyrics;
+    for (const auto& pair : lyricsVerses) {
+        for (Lyrics* lyrics : pair.second.lyrics()) {
+            if (!lyrics->plainText().isEmpty()) {
+                firstLyrics.push_back(lyrics);
+                break;
+            }
+        }
+    }
+
+    // Numbers on the same segment are aligned with each other, to the left of the widest syllable
+    auto xInSegment = [](const Lyrics* lyrics) { return lyrics->chordRest()->x() + lyrics->ldata()->pos().x(); };
+    std::map<const Segment*, double> leftEdges;
+    for (const Lyrics* lyrics : firstLyrics) {
+        const double leftEdge = xInSegment(lyrics) + lyrics->ldata()->bbox().left();
+        auto it = leftEdges.emplace(lyrics->segment(), leftEdge).first;
+        it->second = std::min(it->second, leftEdge);
+    }
+
+    const double pad = ctx.conf().styleAbsolute(Sid::lyricsVerseNumberPad);
+    for (Lyrics* lyrics : firstLyrics) {
+        LyricsVerseNumber* number = createVerseNumber(lyrics, ctx);
+        LyricsVerseNumber::LayoutData* ldata = number->mutldata();
+        const double x = leftEdges.at(lyrics->segment()) - pad - ldata->bbox().right() - xInSegment(lyrics);
+        const double y = lyrics->ldata()->blocks.front().y() - ldata->blocks.front().y();
+        ldata->setPos(x, y);
+
+        lyrics->setVerseNumber(number);
+        lyrics->segment()->createShape(lyrics->chordRest()->vStaffIdx());
+    }
+}
+
+LyricsVerseNumber* LyricsLayout::createVerseNumber(Lyrics* lyrics, LayoutContext& ctx)
+{
+    LyricsVerseNumber* number = new LyricsVerseNumber(lyrics);
+    number->setTrack(lyrics->track());
+    number->setVisible(lyrics->visible());
+    number->setFamily(lyrics->family());
+    number->setSize(lyrics->size());
+    number->setSizeIsSpatiumDependent(lyrics->sizeIsSpatiumDependent());
+    number->setFontStyle(lyrics->fontStyle());
+    number->setXmlText(String::number(lyrics->verse() + 1) + u".");
+    TextLayout::layoutBaseTextBase1(number, ctx);
+    return number;
+}
+
+void LyricsLayout::removeVerseNumbers(Measure* measure)
+{
+    for (Segment& segment : measure->segments()) {
+        if (!segment.isChordRestType()) {
+            continue;
+        }
+        for (EngravingItem* item : segment.elist()) {
+            if (!item) {
+                continue;
+            }
+            for (Lyrics* lyrics : toChordRest(item)->lyrics()) {
+                if (lyrics->verseNumber()) {
+                    lyrics->setVerseNumber(nullptr);
+                    segment.createShape(item->vStaffIdx());
+                }
+            }
+        }
+    }
+}
+
+//---------------------------------------------------------
+//   shapeWithVerseNumber
+//    The shape of the lyrics together with their verse number, relative to the lyrics
+//---------------------------------------------------------
+
+Shape LyricsLayout::shapeWithVerseNumber(const Lyrics* lyrics)
+{
+    Shape shape = lyrics->shape();
+    if (const LyricsVerseNumber* number = lyrics->verseNumber()) {
+        shape.add(number->shape().translate(number->pos()));
+    }
+    return shape;
+}
+
+Shape LyricsLayout::highResShapeWithVerseNumber(const Lyrics* lyrics)
+{
+    Shape shape = lyrics->highResShape();
+    if (const LyricsVerseNumber* number = lyrics->verseNumber()) {
+        shape.add(number->highResShape().translated(number->pos()));
+    }
+    return shape;
 }
 
 double LyricsLayout::lyricsLineStartX(LyricsLineSegment* item)

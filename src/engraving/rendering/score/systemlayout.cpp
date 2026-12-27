@@ -440,6 +440,8 @@ System* SystemLayout::collectSystem(LayoutContext& ctx)
     // Hide empty staves
     hideEmptyStaves(system, ctx, ctx.state().firstSystem());
 
+    LyricsLayout::addVerseNumbers(system, ctx);
+
     // Re-create shapes to account for newly hidden/unhidden staves
     // (and for potential forgotten shape updates, for example in MeasureLayout::setRepeatCourtesiesAndParens)
     for (MeasureBase* mb : system->measures()) {
@@ -2185,6 +2187,7 @@ void SystemLayout::updateCrossBeams(System* system, LayoutContext& ctx)
 
 void SystemLayout::restoreOldSystemLayout(System* system, LayoutContext& ctx)
 {
+    LyricsLayout::addVerseNumbers(system, ctx);
     layoutSystemElements(system, ctx);
 }
 
@@ -2673,7 +2676,8 @@ static Shape shapeRelativeToStaff(const EngravingItem* item, double systemX)
     // Offsets are applied after centering, so measure from the non-offset position
     const double x = item->pageX() - systemX - item->offset().x();
     const double y = item->isLyrics() ? toLyrics(item)->yRelativeToStaff() - item->offset().y() : item->ldata()->pos().y();
-    return item->ldata()->shape().translated(PointF(x, y));
+    const Shape shape = item->isLyrics() ? LyricsLayout::shapeWithVerseNumber(toLyrics(item)) : item->ldata()->shape();
+    return shape.translated(PointF(x, y));
 }
 
 void SystemLayout::collectCenterableItems(const System* system, std::vector<Gap>& gaps, std::vector<MMRest*>& mmRestsToCenter)

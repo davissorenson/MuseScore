@@ -113,6 +113,7 @@ class LineSegment;
 class Lyrics;
 class LyricsLine;
 class LyricsLineSegment;
+class LyricsVerseNumber;
 class MMRest;
 class MMRestRange;
 class Marker;
@@ -438,6 +439,7 @@ public:
     CONVERT(Segment,       SEGMENT)
     CONVERT(System,        SYSTEM)
     CONVERT(Lyrics,        LYRICS)
+    CONVERT(LyricsVerseNumber, LYRICS_VERSE_NUMBER)
     CONVERT(Stem,          STEM)
     CONVERT(Beam,          BEAM)
     CONVERT(Hook,          HOOK)
@@ -853,6 +855,7 @@ CONVERT(Fingering)
 CONVERT(NoteHead)
 CONVERT(LyricsLine)
 CONVERT(LyricsLineSegment)
+CONVERT(LyricsVerseNumber)
 CONVERT(FiguredBass)
 CONVERT(FiguredBassItem)
 CONVERT(StaffState)

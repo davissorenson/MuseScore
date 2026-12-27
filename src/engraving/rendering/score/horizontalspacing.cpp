@@ -23,6 +23,7 @@
 
 #include "horizontalspacing.h"
 #include "chordbracketlayout.h"
+#include "lyricslayout.h"
 #include "parenthesislayout.h"
 
 #include "dom/barline.h"
@@ -589,7 +590,7 @@ double HorizontalSpacing::spaceLyricsAgainstBarlines(Segment* firstSeg, Segment*
                 }
                 staff_idx_t lyricsStaffIdx = lyrics->staffIdx();
                 if ((lyricsStaffIdx == staffIdx && lyrics->placeBelow()) || (lyricsStaffIdx == nextStaff && lyrics->placeAbove())) {
-                    Shape lyricsShape = lyrics->shape().translate(lyrics->pos());
+                    Shape lyricsShape = LyricsLayout::shapeWithVerseNumber(lyrics).translate(lyrics->pos());
                     double minDist = crSegIsBefore ? lyricsShape.right() - barlineShape.left() : barlineShape.right() - lyricsShape.left();
                     const double padding = 0.3 * lyrics->fontMetrics().xHeight();
                     minDist += padding;

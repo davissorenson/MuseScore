@@ -34,6 +34,7 @@ class Transaction;
 //---------------------------------------------------------
 
 class LyricsLine;
+class LyricsVerseNumber;
 
 class Lyrics final : public TextBase
 {
@@ -89,6 +90,12 @@ public:
     LyricsLine* separator() const { return m_separator; }
     void setSeparator(LyricsLine* s) { m_separator = s; }
 
+    // The automatic verse number shown before the text, if any. Owned by the lyrics
+    LyricsVerseNumber* verseNumber() const { return m_verseNumber; }
+    void setVerseNumber(LyricsVerseNumber* n);
+
+    void scanElements(std::function<void(EngravingItem*)> func) override;
+
     bool isMelisma() const;
 
     bool allowTimeAnchor() const override { return false; }
@@ -119,8 +126,34 @@ private:
     Fraction m_ticks;          // if > 0 then draw an underline to tick() + _ticks (melisma)
     LyricsSyllabic m_syllabic = LyricsSyllabic::SINGLE;
     LyricsLine* m_separator = nullptr;
+    LyricsVerseNumber* m_verseNumber = nullptr;
     bool m_needRemoveInvalidSegments = false;
     bool m_avoidBarlines = true;
+};
+
+//---------------------------------------------------------
+//   LyricsVerseNumber
+///   Automatic verse number at the start of a system.
+///   Created by the layout, and not saved in the score.
+///   \cond PLUGIN_API \private \endcond
+//---------------------------------------------------------
+
+class LyricsVerseNumber final : public TextBase
+{
+    OBJECT_ALLOCATOR(engraving, LyricsVerseNumber)
+    DECLARE_CLASSOF(ElementType::LYRICS_VERSE_NUMBER)
+
+public:
+    LyricsVerseNumber(Lyrics* parent);
+
+    LyricsVerseNumber* clone() const override { return new LyricsVerseNumber(*this); }
+
+    bool isEditAllowed(EditData&) const override { return false; }
+
+    bool positionRelativeToNoteheadRest() const override { return false; }
+
+    Lyrics* lyrics() const { return toLyrics(ownershipParent()); }
+    Color color() const override { return lyrics()->color(); }
 };
 
 //---------------------------------------------------------

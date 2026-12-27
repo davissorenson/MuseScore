@@ -287,6 +287,7 @@ void MeasureLayout::layoutMeasure(MeasureBase* currentMB, LayoutContext& ctx)
                     if (cr) {
                         for (Lyrics* l : cr->lyrics()) {
                             if (l) {
+                                l->setVerseNumber(nullptr); // added again when the system is complete
                                 TLayout::layoutLyrics(l, ctx);
                             }
                         }

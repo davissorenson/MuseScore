@@ -20,6 +20,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <algorithm>
+
 #include <gtest/gtest.h>
 
 #include "engraving/dom/factory.h"
@@ -27,6 +29,7 @@
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/system.h"
 #include "engraving/dom/utils.h"
 #include "engraving/editing/editdata.h"
 #include "engraving/editing/editlyrics.h"
@@ -577,6 +580,264 @@ TEST_F(Engraving_LyricsTests, AddLyrics)
     ChordRest* cr2 = chordRestAt(score, 0, 3);
     EditLyrics::addLyrics(score, cr2->tick(), 0, u"  ");
     EXPECT_TRUE(cr2->lyrics().empty());
+
+    delete score;
+}
+
+// verseNumbers.mscx: 12 measures of quarters, each with lyrics. m1-m8 have 2 verses, on several systems, then after
+// a line break m9-m12 have verse 1 only. The first syllable of verse 2 starts with a quote
+
+static void setStyle(Score* score, Sid sid, const PropertyValue& value)
+{
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        score->undoChangeStyleVal(sid, value);
+    });
+}
+
+static MasterScore* readVerseNumbersScore(bool showVerseNumbers = true)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "verseNumbers.mscx");
+    if (score && showVerseNumbers) {
+        setStyle(score, Sid::lyricsShowVerseNumbers, true);
+    }
+    return score;
+}
+
+// The numbers in each measure, as "<measure>/<chord>:<text>", sorted
+static std::vector<std::string> verseNumbers(Score* score)
+{
+    std::vector<std::string> result;
+    size_t measureIndex = 0;
+    for (Measure* m = score->firstMeasure(); m; m = m->nextMeasure(), ++measureIndex) {
+        size_t index = 0;
+        for (Segment* s = m->first(SegmentType::ChordRest); s; s = s->next(SegmentType::ChordRest), ++index) {
+            for (const Lyrics* lyrics : toChordRest(s->element(0))->lyrics()) {
+                if (const LyricsVerseNumber* number = lyrics->verseNumber()) {
+                    result.push_back(std::to_string(measureIndex) + "/" + std::to_string(index) + ":"
+                                     + number->plainText().toStdString());
+                }
+            }
+        }
+    }
+    std::sort(result.begin(), result.end());
+    return result;
+}
+
+static std::vector<std::string> expectedVerseNumbers(Score* score)
+{
+    std::vector<std::string> result;
+    size_t measureIndex = 0;
+    for (Measure* m = score->firstMeasure(); m; m = m->nextMeasure(), ++measureIndex) {
+        if (m->isFirstInSystem()) {
+            result.push_back(std::to_string(measureIndex) + "/0:1.");
+            if (measureIndex < 8) {
+                result.push_back(std::to_string(measureIndex) + "/0:2.");
+            }
+        }
+    }
+    return result;
+}
+
+static Lyrics* verseAt(Score* score, size_t measureIndex, size_t index, int verse)
+{
+    return chordRestAt(score, measureIndex, index)->lyrics(verse, PlacementV::BELOW);
+}
+
+static size_t secondSystemStart(Score* score)
+{
+    size_t index = 1;
+    while (!measureAt(score, index)->isFirstInSystem()) {
+        ++index;
+    }
+    return index;
+}
+
+TEST_F(Engraving_LyricsTests, VerseNumbersAreOffByDefault)
+{
+    MasterScore* score = readVerseNumbersScore(false);
+    ASSERT_TRUE(score);
+
+    EXPECT_TRUE(verseNumbers(score).empty());
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, VerseNumbersAtStartOfSystems)
+{
+    MasterScore* score = readVerseNumbersScore();
+    ASSERT_TRUE(score);
+
+    // At least two systems with both verses, and one with verse 1 only
+    ASSERT_LT(secondSystemStart(score), 8);
+    ASSERT_TRUE(measureAt(score, 8)->isFirstInSystem());
+    EXPECT_EQ(verseNumbers(score), expectedVerseNumbers(score));
+
+    setStyle(score, Sid::lyricsShowVerseNumbers, false);
+    EXPECT_TRUE(verseNumbers(score).empty());
+
+    EditData ed;
+    score->undoRedo(true, &ed);
+    EXPECT_EQ(verseNumbers(score), expectedVerseNumbers(score));
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, VerseNumbersFollowLineBreaks)
+{
+    MasterScore* score = readVerseNumbersScore();
+    ASSERT_TRUE(score);
+    const std::vector<std::string> before = verseNumbers(score);
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        measureAt(score, 0)->undoSetBreak(true, LayoutBreakType::LINE);
+    });
+    ASSERT_TRUE(measureAt(score, 1)->isFirstInSystem());
+    EXPECT_NE(verseNumbers(score), before);
+    EXPECT_EQ(verseNumbers(score), expectedVerseNumbers(score));
+
+    EditData ed;
+    score->undoRedo(true, &ed);
+    EXPECT_EQ(verseNumbers(score), before);
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, VerseNumbersRemainAfterPartialLayout)
+{
+    MasterScore* score = readVerseNumbersScore();
+    ASSERT_TRUE(score);
+    const std::vector<std::string> before = verseNumbers(score);
+
+    // This only lays out the first system. The first measure of the second one is tried at the end of it, then restored
+    const size_t second = secondSystemStart(score);
+    const Lyrics* lyrics = verseAt(score, second, 0, 1);
+    ASSERT_TRUE(lyrics->verseNumber());
+    const PointF pos = lyrics->verseNumber()->pagePos();
+
+    score->doLayoutRange(measureAt(score, 0)->tick(), measureAt(score, 0)->tick());
+
+    ASSERT_EQ(secondSystemStart(score), second);
+    EXPECT_EQ(verseNumbers(score), before);
+    ASSERT_TRUE(lyrics->verseNumber());
+    EXPECT_NEAR(lyrics->verseNumber()->pagePos().x(), pos.x(), 1e-6);
+    EXPECT_NEAR(lyrics->verseNumber()->pagePos().y(), pos.y(), 1e-6);
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, VerseNumbersPosition)
+{
+    MasterScore* score = readVerseNumbersScore(false);
+    ASSERT_TRUE(score);
+
+    const Lyrics* first = verseAt(score, 0, 0, 0);
+    const Lyrics* second = verseAt(score, 0, 0, 1);
+    const double xFirst = first->ldata()->pos().x();
+    const double xSecond = second->ldata()->pos().x();
+
+    setStyle(score, Sid::lyricsShowVerseNumbers, true);
+    ASSERT_TRUE(first->verseNumber());
+    ASSERT_TRUE(second->verseNumber());
+
+    // The lyrics keep their position relative to the note
+    EXPECT_DOUBLE_EQ(first->ldata()->pos().x(), xFirst);
+    EXPECT_DOUBLE_EQ(second->ldata()->pos().x(), xSecond);
+
+    auto left = [](const TextBase* text) { return text->pageX() + text->ldata()->bbox().left(); };
+    auto right = [](const TextBase* text) { return text->pageX() + text->ldata()->bbox().right(); };
+    auto baseline = [](const TextBase* text) { return text->pagePos().y() + text->ldata()->blocks.front().y(); };
+
+    // Both numbers are left of the wider verse 2, including its quote, by the distance from the style
+    ASSERT_LT(left(second), left(first));
+    const double pad = score->style().styleAbsolute(Sid::lyricsVerseNumberPad);
+    EXPECT_NEAR(left(second) - right(second->verseNumber()), pad, 1e-6);
+    EXPECT_NEAR(right(first->verseNumber()), right(second->verseNumber()), 1e-6);
+    EXPECT_NEAR(baseline(first->verseNumber()), baseline(first), 1e-6);
+    EXPECT_NEAR(baseline(second->verseNumber()), baseline(second), 1e-6);
+
+    setStyle(score, Sid::lyricsVerseNumberPad, Spatium(2.0));
+    EXPECT_NEAR(left(second) - right(second->verseNumber()), score->style().styleAbsolute(Sid::lyricsVerseNumberPad), 1e-6);
+    EXPECT_GT(score->style().styleAbsolute(Sid::lyricsVerseNumberPad), pad);
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, VerseNumbersStayRightOfSystemStart)
+{
+    MasterScore* score = readVerseNumbersScore();
+    ASSERT_TRUE(score);
+
+    // With this distance, the numbers don't fit below the clef unless space is made for them
+    setStyle(score, Sid::lyricsVerseNumberPad, Spatium(10.0));
+    const size_t second = secondSystemStart(score);
+    const Lyrics* lyrics = verseAt(score, second, 0, 0);
+    ASSERT_TRUE(lyrics->verseNumber());
+    const System* system = measureAt(score, second)->system();
+    const double left = lyrics->verseNumber()->pageX() + lyrics->verseNumber()->ldata()->bbox().left();
+    EXPECT_GE(left, system->pageX() + system->leftMargin() - 1e-6);
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, VerseNumbersOnFirstSyllable)
+{
+    MasterScore* score = readVerseNumbersScore();
+    ASSERT_TRUE(score);
+
+    // Verse 1 starts on the second note, verse 2 becomes verse 10
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        score->undoRemoveElement(verseAt(score, 0, 0, 0));
+        verseAt(score, 0, 0, 1)->undoChangeProperty(Pid::VERSE, 9);
+    });
+
+    ASSERT_TRUE(verseAt(score, 0, 1, 0)->verseNumber());
+    EXPECT_EQ(verseAt(score, 0, 1, 0)->verseNumber()->plainText(), u"1.");
+    ASSERT_TRUE(verseAt(score, 0, 0, 9)->verseNumber());
+    EXPECT_EQ(verseAt(score, 0, 0, 9)->verseNumber()->plainText(), u"10.");
+
+    EditData ed;
+    score->undoRedo(true, &ed);
+    EXPECT_EQ(verseNumbers(score), expectedVerseNumbers(score));
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, VerseNumbersInContinuousView)
+{
+    MasterScore* score = readVerseNumbersScore();
+    ASSERT_TRUE(score);
+
+    score->setLayoutMode(LayoutMode::LINE);
+    score->doLayout();
+    EXPECT_EQ(verseNumbers(score), std::vector<std::string>({ "0/0:1.", "0/0:2." }));
+
+    score->doLayoutRange(measureAt(score, 5)->tick(), measureAt(score, 5)->tick());
+    EXPECT_EQ(verseNumbers(score), std::vector<std::string>({ "0/0:1.", "0/0:2." }));
+
+    score->setLayoutMode(LayoutMode::PAGE);
+    score->doLayout();
+    EXPECT_EQ(verseNumbers(score), expectedVerseNumbers(score));
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, VerseNumbersAreNotSaved)
+{
+    MasterScore* score = readVerseNumbersScore();
+    ASSERT_TRUE(score);
+    ASSERT_FALSE(verseNumbers(score).empty());
+
+    const Lyrics* lyrics = verseAt(score, 0, 0, 0);
+    ASSERT_TRUE(lyrics->verseNumber());
+    const String xml = String::fromUtf8(ScoreRW::writeElement(lyrics));
+    EXPECT_TRUE(xml.contains(u"<text>Sun</text>"));
+    EXPECT_FALSE(xml.contains(u"1.<"));
+    EXPECT_FALSE(xml.contains(u"VerseNumber"));
+
+    // A copy has no number until it is laid out
+    Lyrics* copy = lyrics->clone();
+    EXPECT_FALSE(copy->verseNumber());
+    delete copy;
 
     delete score;
 }

@@ -335,6 +335,7 @@ EngravingItem* Factory::doCreateItem(ElementType type, DummyParentOr<EngravingIt
     case ElementType::TAPPING_HALF_SLUR:
     case ElementType::TAPPING_HALF_SLUR_SEGMENT:
     case ElementType::TAPPING_TEXT:
+    case ElementType::LYRICS_VERSE_NUMBER:
         break;
     }
 
