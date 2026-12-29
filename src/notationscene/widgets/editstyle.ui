@@ -11331,6 +11331,42 @@
                    </property>
                   </widget>
                  </item>
+                 <item row="6" column="4">
+                  <widget class="QLabel" name="label_lyricsLabelPad">
+                   <property name="text">
+                    <string>Space after label:</string>
+                   </property>
+                   <property name="buddy">
+                    <cstring>lyricsLabelPad</cstring>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="6" column="5">
+                  <widget class="QDoubleSpinBox" name="lyricsLabelPad">
+                   <property name="keyboardTracking">
+                    <bool>false</bool>
+                   </property>
+                   <property name="suffix">
+                    <string>sp</string>
+                   </property>
+                   <property name="singleStep">
+                    <double>0.100000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="6" column="6">
+                  <widget class="QToolButton" name="resetLyricsLabelPad">
+                   <property name="toolTip">
+                    <string>Reset to default</string>
+                   </property>
+                   <property name="accessibleName">
+                    <string>Reset 'Space after label' value</string>
+                   </property>
+                   <property name="text">
+                    <string notr="true"/>
+                   </property>
+                  </widget>
+                 </item>
                 </layout>
                </item>
               </layout>
@@ -14550,6 +14586,8 @@ followed by dashes</string>
   <tabstop>resetLyricsMinBottomDistance</tabstop>
   <tabstop>lyricsMinDistance</tabstop>
   <tabstop>resetLyricsMinDistance</tabstop>
+  <tabstop>lyricsLabelPad</tabstop>
+  <tabstop>resetLyricsLabelPad</tabstop>
   <tabstop>lyricsDashMinLength</tabstop>
   <tabstop>resetLyricsDashMinLength</tabstop>
   <tabstop>lyricsDashMaxLength</tabstop>

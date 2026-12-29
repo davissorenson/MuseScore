@@ -411,6 +411,7 @@ void EditStyle::classBegin()
         { StyleId::lyricsDashMaxDistance,   false, lyricsDashMaxDistance,   resetLyricsDashMaxDistance },
         { StyleId::lyricsDashForce,         false, lyricsDashForce,         resetLyricsDashForce },
         { StyleId::lyricsAlignVerseNumber,  false, lyricsAlignVerseNumber,  resetLyricsAlignVerseNumber },
+        { StyleId::lyricsLabelPad,          false, lyricsLabelPad,          resetLyricsLabelPad },
         { StyleId::lyricsLineThickness,     false, lyricsLineThickness,     resetLyricsLineThickness },
         { StyleId::lyricsMelismaPad,        false, lyricsMelismaPad,        resetLyricsMelismaPad },
         { StyleId::lyricsDashPad,           false, lyricsDashPad,           resetLyricsDashPad },
