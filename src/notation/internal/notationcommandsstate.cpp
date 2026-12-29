@@ -370,6 +370,7 @@ static const std::vector<Command> ADD_STAFF_TEXT_COMMANDS = {
     AddRomanNumeralTextCommand::id,
     AddNashvilleNumberTextCommand::id,
     AddLyricsCommand::id,
+    AddLyricsLabelCommand::id,
     AddFiguredBassCommand::id,
 };
 

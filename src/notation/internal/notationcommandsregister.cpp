@@ -252,6 +252,7 @@ static const std::vector<CommandInfo>& s_commandInfos()
         makeCommandInfo<AddRomanNumeralTextCommand>(),
         makeCommandInfo<AddNashvilleNumberTextCommand>(),
         makeCommandInfo<AddLyricsCommand>(),
+        makeCommandInfo<AddLyricsLabelCommand>(),
         makeCommandInfo<AddTempoCommand>(),
 
         makeCommandInfo<SetBeamCommand>(),

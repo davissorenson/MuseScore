@@ -87,6 +87,7 @@ static inline QList<mu::engraving::ElementType> TEXT_ELEMENT_TYPES = {
     mu::engraving::ElementType::INSTRUMENT_CHANGE,
     mu::engraving::ElementType::JUMP,
     mu::engraving::ElementType::LYRICS,
+    mu::engraving::ElementType::LYRICS_LABEL,
     mu::engraving::ElementType::MARKER,
     mu::engraving::ElementType::MEASURE_NUMBER,
     mu::engraving::ElementType::REHEARSAL_MARK,

@@ -55,6 +55,7 @@ static const QHash<PopupModelType, mu::engraving::ElementTypeSet> POPUP_DEPENDEN
         mu::engraving::ElementType::FINGERING,
         mu::engraving::ElementType::STICKING,
         mu::engraving::ElementType::LYRICS,
+        mu::engraving::ElementType::LYRICS_LABEL,
         mu::engraving::ElementType::FIGURED_BASS,
         mu::engraving::ElementType::TEMPO_TEXT,
         mu::engraving::ElementType::PLAY_COUNT_TEXT } },

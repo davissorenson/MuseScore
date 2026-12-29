@@ -184,6 +184,7 @@ QString EditStyleUtils::pageCodeForElement(const EngravingItem* element)
         return "tempo-text";
 
     case ElementType::LYRICS:
+    case ElementType::LYRICS_LABEL:
     case ElementType::LYRICSLINE:
     case ElementType::PARTIAL_LYRICSLINE:
     case ElementType::LYRICSLINE_SEGMENT:

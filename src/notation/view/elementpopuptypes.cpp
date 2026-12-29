@@ -50,6 +50,7 @@ static const std::unordered_map<ElementType, ElementPopupType> ELEMENT_POPUP_TYP
     { ElementType::FINGERING, ElementPopupType::Text },
     { ElementType::STICKING, ElementPopupType::Text },
     { ElementType::LYRICS, ElementPopupType::Text },
+    { ElementType::LYRICS_LABEL, ElementPopupType::Text },
     { ElementType::FIGURED_BASS, ElementPopupType::Text },
     { ElementType::TEMPO_TEXT, ElementPopupType::Text },
     { ElementType::PLAY_COUNT_TEXT, ElementPopupType::Text },

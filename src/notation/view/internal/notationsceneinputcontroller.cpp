@@ -164,6 +164,7 @@ void NotationSceneInputController::onNotationChanged()
         if (hasTextStylePopup(item) && item->selected()) {
             static const std::set<ElementType> TYPES_NEEDING_STAFF {
                 ElementType::LYRICS,
+                ElementType::LYRICS_LABEL,
                 ElementType::FINGERING,
                 ElementType::STICKING,
                 ElementType::HARMONY,

@@ -694,6 +694,7 @@ MenuItemList AppMenuModel::makeTextItems()
             AddRomanNumeralTextCommand::id,
             AddNashvilleNumberTextCommand::id,
             AddLyricsCommand::id,
+            AddLyricsLabelCommand::id,
             AddFiguredBassCommand::id,
             AddTempoCommand::id
         }

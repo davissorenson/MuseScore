@@ -213,7 +213,7 @@ struct GraceNoteTypeContract {
 };
 
 struct TextStyleTypeContract {
-    static constexpr EnumTable<TextStyleType, 18> table { {
+    static constexpr EnumTable<TextStyleType, 19> table { {
         { "title", TextStyleType::TITLE, "title" },
         { "subtitle", TextStyleType::SUBTITLE, "subtitle" },
         { "composer", TextStyleType::COMPOSER, "composer" },
@@ -231,6 +231,7 @@ struct TextStyleTypeContract {
         { "roman-numeral", TextStyleType::HARMONY_ROMAN, "roman numeral" },
         { "nashville-number", TextStyleType::HARMONY_NASHVILLE, "nashville number" },
         { "lyrics", TextStyleType::LYRICS_ODD, "lyrics" },
+        { "lyrics-label", TextStyleType::LYRICS_LABEL, "lyrics label" },
         { "tempo", TextStyleType::TEMPO, "tempo" },
     } };
 };

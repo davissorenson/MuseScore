@@ -72,8 +72,8 @@ void EditErrorsController::showError(EditError err)
         message = muse::trc("notation", "Please select a chord or rest and retry");
         break;
     case EditError::NO_LYRICS_SELECTED:
-        title = muse::trc("notation", "No note or lyrics selected");
-        message = muse::trc("notation", "Please select a note or lyrics and retry");
+        title = muse::trc("notation", "No lyrics selected");
+        message = muse::trc("notation", "Please select lyrics and retry");
         break;
     case EditError::NO_NOTE_REST_SELECTED:
         title = muse::trc("notation", "No note or rest selected");

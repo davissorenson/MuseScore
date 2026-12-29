@@ -6232,6 +6232,10 @@ bool NotationInteraction::canAddTextToItem(TextStyleType type, const EngravingIt
         return item && item->isBox() ? muse::make_ok() : make_ret(Err::EmptySelection);
     }
 
+    if (type == TextStyleType::LYRICS_LABEL) {
+        return item && item->isLyrics();
+    }
+
     static const std::set<TextStyleType> harmonyTypes {
         TextStyleType::HARMONY_A,
         TextStyleType::HARMONY_ROMAN,
@@ -6285,7 +6289,7 @@ void NotationInteraction::addTextToItem(TextStyleType type, EngravingItem* item,
     }
 
     if (!canAddTextToItem(type, item)) {
-        showError(EditError::NO_NOTE_REST_SELECTED);
+        showError(type == TextStyleType::LYRICS_LABEL ? EditError::NO_LYRICS_SELECTED : EditError::NO_NOTE_REST_SELECTED);
         return;
     }
 

@@ -1907,6 +1907,14 @@ struct AddLyricsCommand {
     cprop_decl redirect = AddTextCommand(TextStyleType::LYRICS_ODD);
 };
 
+struct AddLyricsLabelCommand {
+    cprop_decl id = Command("command://notation/add-lyrics-label");
+    cprop_decl title = MnemonicString("action", "Lyrics label");
+    cprop_decl description = TranslatableString("action", "Add text: lyrics label");
+    cprop_decl availabilities = Availability::UI;
+    cprop_decl redirect = AddTextCommand(TextStyleType::LYRICS_LABEL);
+};
+
 struct AddTempoCommand {
     cprop_decl id = Command("command://notation/add-tempo");
     cprop_decl title = MnemonicString("action", "Tempo &marking");
