@@ -22,10 +22,13 @@
 
 #include <gtest/gtest.h>
 
+#include "engraving/dom/excerpt.h"
 #include "engraving/dom/factory.h"
 #include "engraving/dom/lyrics.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
+#include "engraving/dom/note.h"
+#include "engraving/dom/part.h"
 #include "engraving/dom/segment.h"
 #include "engraving/dom/utils.h"
 #include "engraving/editing/editdata.h"
@@ -600,5 +603,116 @@ TEST_F(Engraving_LyricsTests, WriteAndReadLabel)
     EXPECT_FALSE(readLyrics->label()->visible());
 
     delete readLyrics;
+    delete score;
+}
+
+static LyricsLabel* addLabel(Score* score, EngravingItem* destination, const String& text)
+{
+    LyricsLabel* label = nullptr;
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        if (TextBase* added = score->addText(TextStyleType::LYRICS_LABEL, destination)) {
+            label = toLyricsLabel(added);
+            label->undoChangeProperty(Pid::TEXT, text);
+        }
+    });
+    return label;
+}
+
+TEST_F(Engraving_LyricsTests, AddLabel)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
+    ASSERT_TRUE(score);
+
+    // Labels can only be added to lyrics
+    Lyrics* lyrics = lyricsAt(score, 0, 0);
+    EXPECT_FALSE(addLabel(score, toChord(lyrics->chordRest())->upNote(), u"1."));
+    EXPECT_FALSE(lyrics->label());
+
+    LyricsLabel* label = addLabel(score, lyrics, u"1.");
+    ASSERT_TRUE(label);
+    EXPECT_EQ(lyrics->label(), label);
+    EXPECT_EQ(label->lyrics(), lyrics);
+    EXPECT_EQ(label->track(), lyrics->track());
+    EXPECT_EQ(label->textStyleType(), TextStyleType::LYRICS_LABEL);
+
+    // Lyrics have at most one label
+    EXPECT_EQ(addLabel(score, lyrics, u"All:"), label);
+    EXPECT_EQ(label->xmlText(), u"All:");
+
+    score->undoRedo(true, nullptr);
+    EXPECT_EQ(label->xmlText(), u"1.");
+    score->undoRedo(true, nullptr);
+    EXPECT_FALSE(lyrics->label());
+    score->undoRedo(false, nullptr);
+    EXPECT_EQ(lyrics->label(), label);
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, DropLabel)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
+    ASSERT_TRUE(score);
+
+    Lyrics* lyrics = lyricsAt(score, 0, 0);
+    LyricsLabel* oldLabel = addLabel(score, lyrics, u"1.");
+    LyricsLabel* newLabel = Factory::createLyricsLabel(score->dummy());
+    newLabel->setXmlText(u"All:");
+
+    EditData dropData(nullptr);
+    dropData.dropElement = newLabel;
+    dropData.track = 0;
+
+    EXPECT_FALSE(toChord(lyrics->chordRest())->upNote()->acceptDrop(dropData));
+    EXPECT_FALSE(lyrics->chordRest()->acceptDrop(dropData));
+    EXPECT_FALSE(lyrics->measure()->acceptDrop(dropData));
+    ASSERT_TRUE(lyrics->acceptDrop(dropData));
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction& tx) {
+        lyrics->drop(tx, dropData);
+    });
+    EXPECT_EQ(lyrics->label(), newLabel);
+
+    score->undoRedo(true, nullptr);
+    EXPECT_EQ(lyrics->label(), oldLabel);
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, LabelIsLinkedToParts)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
+    ASSERT_TRUE(score);
+
+    Lyrics* lyrics1 = lyricsAt(score, 0, 0);
+    Lyrics* lyrics2 = lyricsAt(score, 0, 1);
+    LyricsLabel* label1 = addLabel(score, lyrics1, u"1.");
+
+    Excerpt* excerpt = Excerpt::createExcerptsFromParts({ score->parts().front() }, score).front();
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        score->initAndAddExcerpt(excerpt, false);
+    });
+    Score* partScore = excerpt->excerptScore();
+
+    // A label from before the part was created
+    LyricsLabel* partLabel1 = lyricsAt(partScore, 0, 0)->label();
+    ASSERT_TRUE(partLabel1);
+    EXPECT_TRUE(partLabel1->isLinked(label1));
+    EXPECT_EQ(partLabel1->score(), partScore);
+
+    // A label added afterwards
+    LyricsLabel* label2 = addLabel(score, lyrics2, u"2.");
+    LyricsLabel* partLabel2 = lyricsAt(partScore, 0, 1)->label();
+    ASSERT_TRUE(partLabel2);
+    EXPECT_TRUE(partLabel2->isLinked(label2));
+    EXPECT_EQ(partLabel2->score(), partScore);
+    EXPECT_EQ(partLabel2->xmlText(), u"2.");
+
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        score->undoRemoveElement(label1);
+    });
+    EXPECT_FALSE(lyrics1->label());
+    EXPECT_FALSE(lyricsAt(partScore, 0, 0)->label());
+
     delete score;
 }

@@ -292,7 +292,7 @@ Fraction Lyrics::endTick() const
 
 bool Lyrics::acceptDrop(EditData& data) const
 {
-    return data.dropElement->isText() || TextBase::acceptDrop(data);
+    return data.dropElement->isText() || data.dropElement->isLyricsLabel() || TextBase::acceptDrop(data);
 }
 
 //---------------------------------------------------------
@@ -305,6 +305,16 @@ EngravingItem* Lyrics::drop(Transaction& tx, EditData& data)
     if (type == ElementType::SYMBOL || type == ElementType::FSYMBOL) {
         TextBase::drop(tx, data);
         return 0;
+    }
+    if (type == ElementType::LYRICS_LABEL) {
+        if (m_label) {
+            score()->undoRemoveElement(m_label);
+        }
+        LyricsLabel* label = toLyricsLabel(data.dropElement);
+        label->setOwnershipParent(this);
+        label->setTrack(track());
+        score()->undoAddElement(label);
+        return label;
     }
     if (!data.dropElement->isText()) {
         delete data.dropElement;

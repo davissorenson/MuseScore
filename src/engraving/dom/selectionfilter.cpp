@@ -151,6 +151,7 @@ bool SelectionFilter::canSelect(const EngravingItem* e) const
     case ElementType::TRILL_SEGMENT:
         return isFiltered(ElementsSelectionFilterTypes::ORNAMENT);
     case ElementType::LYRICS:
+    case ElementType::LYRICS_LABEL:
     case ElementType::LYRICSLINE:
     case ElementType::LYRICSLINE_SEGMENT:
     case ElementType::PARTIAL_LYRICSLINE:

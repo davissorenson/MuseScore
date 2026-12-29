@@ -963,6 +963,22 @@ TextBase* Score::addText(TextStyleType type, EngravingItem* destinationElement, 
         undoAddElement(textBox);
         break;
     }
+    case TextStyleType::LYRICS_LABEL: {
+        if (!destinationElement || !destinationElement->isLyrics()) {
+            break;
+        }
+        Lyrics* lyrics = toLyrics(destinationElement);
+        if (lyrics->label()) {
+            // Lyrics have at most one label, so edit the existing one
+            textBox = lyrics->label();
+            break;
+        }
+
+        textBox = Factory::createLyricsLabel(lyrics);
+        textBox->setTrack(lyrics->track());
+        undoAddElement(textBox);
+        break;
+    }
     case TextStyleType::TEMPO: {
         ChordRest* chordRest = chordOrRest(destinationElement);
         if (!chordRest) {
@@ -4212,6 +4228,7 @@ void Score::undoAddElement(EngravingItem* element, bool addToLinkedStaves, bool 
         || et == ElementType::LAISSEZ_VIB
         || et == ElementType::PARTIAL_TIE
         || et == ElementType::PARENTHESIS
+        || et == ElementType::LYRICS_LABEL
         ) {
         const EngravingObject* parent = element->ownershipParent();
         const LinkedObjects* links = parent ? parent->links() : nullptr;

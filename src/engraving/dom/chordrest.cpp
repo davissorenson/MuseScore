@@ -873,8 +873,14 @@ void ChordRest::processSiblings(std::function<void(EngravingItem*)> func)
 
 EngravingItem* ChordRest::nextArticulationOrLyric(EngravingItem* e)
 {
+    if (e->isLyrics() && toLyrics(e)->label()) {
+        return toLyrics(e)->label();
+    }
+    if (e->isLyricsLabel()) {
+        e = toLyricsLabel(e)->lyrics();
+    }
     if (e->isLyrics()) {
-        // The next element after Lyrics is the LyricsLine (if it exists)...
+        // The next element after Lyrics and their label is the LyricsLine (if it exists)...
         if (LyricsLine* line = toLyrics(e)->separator()) {
             return line;
         }
@@ -923,8 +929,15 @@ EngravingItem* ChordRest::prevArticulationOrLyric(EngravingItem* e)
     const std::vector<Articulation*> artics = isChord() ? toChord(this)->articulations() : std::vector<Articulation*>();
 
     if (e->isLyricsLine()) {
-        // The previous element to a LyricsLine is the associated Lyrics...
-        return toLyricsLine(e)->lyrics();
+        // The previous element to a LyricsLine is the associated Lyrics (or their label, if it exists)...
+        Lyrics* lyrics = toLyricsLine(e)->lyrics();
+        if (lyrics && lyrics->label()) {
+            return lyrics->label();
+        }
+        return lyrics;
+    }
+    if (e->isLyricsLabel()) {
+        return toLyricsLabel(e)->lyrics();
     }
 
     auto i = std::find(m_lyrics.begin(), m_lyrics.end(), e);
@@ -952,6 +965,9 @@ EngravingItem* ChordRest::prevArticulationOrLyric(EngravingItem* e)
         // Move to the LyricsLine of the previous Lyrics (if it exists)...
         return lyrics->separator();
     }
+    if (lyrics->label()) {
+        return lyrics->label();
+    }
     return lyrics;
 }
 
@@ -970,6 +986,7 @@ EngravingItem* ChordRest::nextElement()
     case ElementType::ORNAMENT:
     case ElementType::TAPPING:
     case ElementType::LYRICS:
+    case ElementType::LYRICS_LABEL:
     case ElementType::LYRICSLINE: {
         EngravingItem* next = nextArticulationOrLyric(e);
         if (next) {
@@ -1007,6 +1024,7 @@ EngravingItem* ChordRest::prevElement()
     case ElementType::ORNAMENT:
     case ElementType::TAPPING:
     case ElementType::LYRICS:
+    case ElementType::LYRICS_LABEL:
     case ElementType::LYRICSLINE: {
         EngravingItem* prev = prevArticulationOrLyric(e);
         if (prev) {

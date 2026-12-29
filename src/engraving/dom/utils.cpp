@@ -1273,8 +1273,11 @@ std::vector<EngravingItem*> collectSystemObjects(const Score* score, const std::
 std::unordered_set<EngravingItem*> collectElementsAnchoredToChordRest(const ChordRest* cr)
 {
     std::unordered_set<EngravingItem*> elems;
-    for (EngravingItem* lyric : cr->lyrics()) {
+    for (Lyrics* lyric : cr->lyrics()) {
         elems.emplace(lyric);
+        if (lyric->label()) {
+            elems.emplace(lyric->label());
+        }
     }
     if (!cr->isChord()) {
         return elems;
