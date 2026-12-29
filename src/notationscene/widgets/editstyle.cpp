@@ -143,6 +143,7 @@ static const QStringList ALL_TEXT_STYLE_SUBPAGE_CODES {
     "hairpin",
     "lyrics-odd-lines",
     "lyrics-even-lines",
+    "lyrics-label",
     "chord-symbols",
     "chord-symbols-alternate",
     "roman-numeral-analysis",

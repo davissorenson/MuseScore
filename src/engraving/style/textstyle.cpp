@@ -180,6 +180,28 @@ const TextStyle lyricsOddTextStyle {
     { Sid::lyricsPosAbove, Sid::lyricsPosBelow }
 };
 
+const TextStyle lyricsLabelTextStyle {
+    { {
+        { TextStylePropertyType::FontFace,             Sid::lyricsLabelFontFace,                    Pid::FONT_FACE },
+        { TextStylePropertyType::FontSize,             Sid::lyricsLabelFontSize,                    Pid::FONT_SIZE },
+        { TextStylePropertyType::LineSpacing,          Sid::lyricsLabelLineSpacing,                 Pid::TEXT_LINE_SPACING },
+        { TextStylePropertyType::SizeSpatiumDependent, Sid::lyricsLabelFontSpatiumDependent,        Pid::SIZE_SPATIUM_DEPENDENT },
+        { TextStylePropertyType::FontStyle,            Sid::lyricsLabelFontStyle,                   Pid::FONT_STYLE },
+        { TextStylePropertyType::Color,                Sid::lyricsLabelColor,                       Pid::COLOR },
+        { TextStylePropertyType::TextAlign,            Sid::lyricsLabelAlign,                       Pid::ALIGN },
+        { TextStylePropertyType::FrameType,            Sid::lyricsLabelFrameType,                   Pid::FRAME_TYPE },
+        { TextStylePropertyType::FramePadding,         Sid::lyricsLabelFramePadding,                Pid::FRAME_PADDING },
+        { TextStylePropertyType::FrameWidth,           Sid::lyricsLabelFrameWidth,                  Pid::FRAME_WIDTH },
+        { TextStylePropertyType::FrameRound,           Sid::lyricsLabelFrameRound,                  Pid::FRAME_ROUND },
+        { TextStylePropertyType::FrameBorderColor,     Sid::lyricsLabelFrameFgColor,                Pid::FRAME_FG_COLOR },
+        { TextStylePropertyType::FrameFillColor,       Sid::lyricsLabelFrameBgColor,                Pid::FRAME_BG_COLOR },
+        { TextStylePropertyType::MusicalSymbolsScale,  Sid::dummyMusicalSymbolsScale,               Pid::MUSICAL_SYMBOLS_SCALE },
+        { TextStylePropertyType::MusicalSymbolsSize,   Sid::lyricsLabelMusicalSymbolSize,           Pid::MUSIC_SYMBOL_SIZE },
+        { TextStylePropertyType::Position,             Sid::lyricsLabelPosition,                    Pid::POSITION },
+    } },
+    { Sid::lyricsLabelOffset, Sid::lyricsLabelOffset }
+};
+
 const TextStyle fingeringTextStyle {
     { {
         { TextStylePropertyType::FontFace,             Sid::fingeringFontFace,                      Pid::FONT_FACE },
@@ -1746,6 +1768,7 @@ const TextStyle* textStyle(TextStyleType idx)
     case TextStyleType::HAIRPIN: return &hairpinTextStyle;
     case TextStyleType::LYRICS_ODD: return &lyricsOddTextStyle;
     case TextStyleType::LYRICS_EVEN: return &lyricsEvenTextStyle;
+    case TextStyleType::LYRICS_LABEL: return &lyricsLabelTextStyle;
     case TextStyleType::HARMONY_A: return &chordSymbolTextStyleA;
     case TextStyleType::HARMONY_B: return &chordSymbolTextStyleB;
     case TextStyleType::HARMONY_ROMAN: return &romanNumeralTextStyle;
@@ -1831,6 +1854,7 @@ static const std::vector<TextStyleType> _primaryTextStyles = {
     TextStyleType::HAIRPIN,
     TextStyleType::LYRICS_ODD,
     TextStyleType::LYRICS_EVEN,
+    TextStyleType::LYRICS_LABEL,
     TextStyleType::HARMONY_A,
     TextStyleType::HARMONY_B,
     TextStyleType::HARMONY_ROMAN,

@@ -314,6 +314,9 @@ QString EditStyleUtils::subPageCodeForElement(const EngravingItem* element)
         case TextStyleType::LYRICS_EVEN:
             return "lyrics-even-lines";
 
+        case TextStyleType::LYRICS_LABEL:
+            return "lyrics-label";
+
         case TextStyleType::HARMONY_A:
             return "chord-symbols";
 

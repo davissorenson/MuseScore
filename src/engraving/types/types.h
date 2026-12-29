@@ -1023,6 +1023,7 @@ enum class TextStyleType : unsigned char {
     HAIRPIN,
     LYRICS_ODD,
     LYRICS_EVEN,
+    LYRICS_LABEL,
     HARMONY_A,
     HARMONY_B,
     HARMONY_ROMAN,
