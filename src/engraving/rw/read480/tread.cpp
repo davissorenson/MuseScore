@@ -252,6 +252,8 @@ void TRead::readItem(EngravingItem* item, XmlReader& xml, ReadContext& ctx)
         break;
     case ElementType::LYRICS: read(item_cast<Lyrics*>(item), xml, ctx);
         break;
+    case ElementType::LYRICS_LABEL: read(toTextBase(item), xml, ctx);
+        break;
     case ElementType::LYRICSLINE: read(item_cast<LyricsLine*>(item), xml, ctx);
         break;
     case ElementType::MARKER: read(item_cast<Marker*>(item), xml, ctx);
@@ -3199,6 +3201,10 @@ bool TRead::readProperties(Lyrics* l, XmlReader& e, ReadContext& ctx)
     } else if (tag == "ticks_f") {
         l->setTicks(e.readFraction());
     } else if (TRead::readProperty(l, tag, e, ctx, Pid::PLACEMENT)) {
+    } else if (tag == "LyricsLabel") {
+        LyricsLabel* label = Factory::createLyricsLabel(l);
+        TRead::read(toTextBase(label), e, ctx);
+        l->add(label);
     } else if (tag == "LyricsLine") {
         LyricsLine* ll = Factory::createLyricsLine(l);
         TRead::read(ll, e, ctx);

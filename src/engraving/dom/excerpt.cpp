@@ -1360,6 +1360,9 @@ void Excerpt::cloneStaff(Staff* srcStaff, Staff* dstStaff, bool cloneSpanners)
                     for (Lyrics* l : ncr->lyrics()) {
                         if (l) {
                             l->unlink();
+                            if (l->label()) {
+                                l->label()->unlink();
+                            }
                         }
                     }
                     muse::DeleteAll(ncr->lyrics());

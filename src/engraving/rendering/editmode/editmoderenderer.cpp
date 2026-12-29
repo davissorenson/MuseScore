@@ -81,6 +81,9 @@ void EditModeRenderer::drawItem(const EngravingItem* item, muse::draw::Painter* 
     case ElementType::LYRICS:
         drawTextBase(item_cast<const TextBase*>(item), painter, currentViewScaling, opt);
         break;
+    case ElementType::LYRICS_LABEL:
+        drawTextBase(item_cast<const TextBase*>(item), painter, currentViewScaling, opt);
+        break;
     case ElementType::MMREST_RANGE:
         drawTextBase(item_cast<const TextBase*>(item), painter, currentViewScaling, opt);
         break;

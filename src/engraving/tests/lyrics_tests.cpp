@@ -580,3 +580,25 @@ TEST_F(Engraving_LyricsTests, AddLyrics)
 
     delete score;
 }
+
+TEST_F(Engraving_LyricsTests, WriteAndReadLabel)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
+    ASSERT_TRUE(score);
+
+    Lyrics* lyrics = lyricsAt(score, 0, 0);
+    LyricsLabel* label = Factory::createLyricsLabel(lyrics);
+    label->setXmlText(u"<b>All:</b>");
+    label->setVisible(false);
+    lyrics->add(label);
+
+    Lyrics* readLyrics = toLyrics(ScoreRW::writeReadElement(lyrics));
+    ASSERT_TRUE(readLyrics);
+    EXPECT_EQ(readLyrics->xmlText(), lyrics->xmlText());
+    ASSERT_TRUE(readLyrics->label());
+    EXPECT_EQ(readLyrics->label()->xmlText(), u"<b>All:</b>");
+    EXPECT_FALSE(readLyrics->label()->visible());
+
+    delete readLyrics;
+    delete score;
+}

@@ -108,6 +108,9 @@ ChordRest::ChordRest(const ChordRest& cr, bool link)
         Lyrics* nl = Factory::copyLyrics(*l);
         if (link) {
             nl->linkTo(l);
+            if (nl->label()) {
+                nl->label()->linkTo(l->label());
+            }
         }
         nl->setOwnershipParent(this);
         nl->setTrack(track());

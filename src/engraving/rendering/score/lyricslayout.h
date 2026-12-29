@@ -30,6 +30,7 @@ namespace mu::engraving {
 class Score;
 class System;
 class Lyrics;
+class LyricsLabel;
 class LyricsLine;
 class LyricsLineSegment;
 class SkylineLine;
@@ -56,6 +57,7 @@ public:
     LyricsLayout() = default;
 
     static void layout(Lyrics* item, LayoutContext& ctx);
+    static void layout(LyricsLabel* item, LayoutContext& ctx);
     static void layout(LyricsLine* item);
     static void layout(LyricsLineSegment* item, LayoutContext& ctx);
 

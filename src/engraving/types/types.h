@@ -226,6 +226,8 @@ enum class ElementType : unsigned char {
 
     STAVE_SHARING_CHANGE,
 
+    LYRICS_LABEL,
+
     ROOT_ITEM,
     DUMMY,
 
@@ -365,6 +367,7 @@ const static std::unordered_set<ElementType> TEXTBASE_TYPES {
     ElementType::HARP_DIAGRAM,
     ElementType::GUITAR_BEND_TEXT,
     ElementType::HAMMER_ON_PULL_OFF_TEXT,
+    ElementType::LYRICS_LABEL,
 };
 
 using ElementTypeSet = std::unordered_set<ElementType>;

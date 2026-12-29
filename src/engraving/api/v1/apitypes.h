@@ -368,6 +368,7 @@ enum class ElementType {
     EXPRESSION            = int(mu::engraving::ElementType::EXPRESSION),
     BEAM                  = int(mu::engraving::ElementType::BEAM),
     LYRICS                = int(mu::engraving::ElementType::LYRICS),
+    LYRICS_LABEL          = int(mu::engraving::ElementType::LYRICS_LABEL),
     FIGURED_BASS          = int(mu::engraving::ElementType::FIGURED_BASS),
     FIGURED_BASS_ITEM     = int(mu::engraving::ElementType::FIGURED_BASS_ITEM),
     MARKER                = int(mu::engraving::ElementType::MARKER),

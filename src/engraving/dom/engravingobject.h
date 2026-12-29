@@ -111,6 +111,7 @@ class LetRing;
 class LetRingSegment;
 class LineSegment;
 class Lyrics;
+class LyricsLabel;
 class LyricsLine;
 class LyricsLineSegment;
 class MMRest;
@@ -438,6 +439,7 @@ public:
     CONVERT(Segment,       SEGMENT)
     CONVERT(System,        SYSTEM)
     CONVERT(Lyrics,        LYRICS)
+    CONVERT(LyricsLabel,   LYRICS_LABEL)
     CONVERT(Stem,          STEM)
     CONVERT(Beam,          BEAM)
     CONVERT(Hook,          HOOK)
@@ -851,6 +853,7 @@ CONVERT(FSymbol)
 CONVERT(BSymbol)
 CONVERT(Fingering)
 CONVERT(NoteHead)
+CONVERT(LyricsLabel)
 CONVERT(LyricsLine)
 CONVERT(LyricsLineSegment)
 CONVERT(FiguredBass)

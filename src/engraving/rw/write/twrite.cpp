@@ -271,6 +271,8 @@ void TWrite::writeItem(const EngravingItem* item, XmlWriter& xml, WriteContext& 
         break;
     case ElementType::LYRICS:       write(item_cast<const Lyrics*>(item), xml, ctx);
         break;
+    case ElementType::LYRICS_LABEL: write(item_cast<const LyricsLabel*>(item), xml, ctx);
+        break;
     case ElementType::LYRICSLINE:  write(item_cast<const LyricsLine*>(item), xml, ctx);
         break;
     case ElementType::MARKER:       write(item_cast<const Marker*>(item), xml, ctx);
@@ -2398,9 +2400,22 @@ void TWrite::write(const Lyrics* item, XmlWriter& xml, WriteContext& ctx)
     writeProperty(item, xml, Pid::CENTER_BETWEEN_STAVES);
 
     writeProperties(toTextBase(item), xml, ctx, true);
+    if (item->label()) {
+        write(item->label(), xml, ctx);
+    }
     if (item->separator() && !item->separator()->generated()) {
         write(item->separator(), xml, ctx);
     }
+    xml.endElement();
+}
+
+void TWrite::write(const LyricsLabel* item, XmlWriter& xml, WriteContext& ctx)
+{
+    if (!ctx.canWrite(item)) {
+        return;
+    }
+    xml.startElement(item);
+    writeProperties(toTextBase(item), xml, ctx, true);
     xml.endElement();
 }
 

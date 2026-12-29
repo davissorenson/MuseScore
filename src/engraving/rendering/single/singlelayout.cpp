@@ -192,6 +192,8 @@ void SingleLayout::layoutItem(EngravingItem* item)
         break;
     case ElementType::LYRICS:       layout(toLyrics(item), ctx);
         break;
+    case ElementType::LYRICS_LABEL: layoutTextBase(toTextBase(item), ctx, toTextBase(item)->mutldata());
+        break;
     case ElementType::MARKER:       layout(toMarker(item), ctx);
         break;
     case ElementType::MEASURE_NUMBER: layout(toMeasureNumber(item), ctx);

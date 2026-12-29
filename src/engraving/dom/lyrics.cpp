@@ -24,6 +24,7 @@
 
 #include "types/translatablestring.h"
 
+#include "../editing/addremoveelement.h"
 #include "../editing/navigation.h"
 #include "../editing/textedit.h"
 
@@ -69,12 +70,50 @@ Lyrics::Lyrics(const Lyrics& l)
     m_ticks     = l.m_ticks;
     m_syllabic  = l.m_syllabic;
     m_separator = 0;
+    if (l.m_label) {
+        add(l.m_label->clone());
+    }
 }
 
 Lyrics::~Lyrics()
 {
     if (m_separator) {
         remove(m_separator);
+    }
+    delete m_label;
+}
+
+EngravingItem* Lyrics::linkedClone()
+{
+    Lyrics* lyrics = clone();
+    score()->undo(new Link(lyrics, this));
+    if (m_label) {
+        score()->undo(new Link(lyrics->label(), m_label));
+    }
+    return lyrics;
+}
+
+void Lyrics::undoUnlink()
+{
+    TextBase::undoUnlink();
+    if (m_label) {
+        m_label->undoUnlink();
+    }
+}
+
+void Lyrics::setScore(Score* s)
+{
+    TextBase::setScore(s);
+    if (m_label) {
+        m_label->setScore(s);
+    }
+}
+
+void Lyrics::setTrack(track_idx_t val)
+{
+    TextBase::setTrack(val);
+    if (m_label) {
+        m_label->setTrack(val);
     }
 }
 
@@ -93,6 +132,11 @@ void Lyrics::add(EngravingItem* el)
         LyricsLine* separator = toLyricsLine(el);
         m_separator = separator;
         score()->addUnmanagedSpanner(separator);
+    } else if (el->isLyricsLabel()) {
+        el->setOwnershipParent(this);
+        el->setTrack(track());
+        m_label = toLyricsLabel(el);
+        el->added();
     } else {
         LOGD("Lyrics::add: unknown element %s", el->typeName());
     }
@@ -113,9 +157,26 @@ void Lyrics::remove(EngravingItem* el)
             m_separator = 0;
             separ->removeUnmanaged();
         }
+    } else if (el->isLyricsLabel()) {
+        if (el == m_label) {
+            m_label = nullptr;
+            el->removed();
+        }
     } else {
         LOGD("Lyrics::remove: unknown element %s", el->typeName());
     }
+}
+
+//---------------------------------------------------------
+//   scanElements
+//---------------------------------------------------------
+
+void Lyrics::scanElements(std::function<void(EngravingItem*)> func)
+{
+    if (m_label) {
+        m_label->scanElements(func);
+    }
+    TextBase::scanElements(func);
 }
 
 //---------------------------------------------------------
@@ -607,6 +668,28 @@ void Lyrics::removeInvalidSegments()
         } else {
             undoChangeProperty(Pid::SYLLABIC, int(LyricsSyllabic::END));
         }
+    }
+}
+
+//---------------------------------------------------------
+//   LyricsLabel
+//---------------------------------------------------------
+
+static const ElementStyle lyricsLabelElementStyle {};
+
+LyricsLabel::LyricsLabel(DummyParentOr<Lyrics> parent)
+    : TextBase(ElementType::LYRICS_LABEL, parent, TextStyleType::LYRICS_LABEL, ElementFlag::MOVABLE | ElementFlag::ON_STAFF)
+{
+    initElementStyle(&lyricsLabelElementStyle);
+}
+
+PropertyValue LyricsLabel::propertyDefault(Pid id) const
+{
+    switch (id) {
+    case Pid::TEXT_STYLE:
+        return TextStyleType::LYRICS_LABEL;
+    default:
+        return TextBase::propertyDefault(id);
     }
 }
 }

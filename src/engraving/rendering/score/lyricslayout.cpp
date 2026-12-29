@@ -742,6 +742,11 @@ void LyricsLayout::addToSkyline(System* system, staff_idx_t staffIdx, LayoutCont
     }
 }
 
+void LyricsLayout::layout(LyricsLabel* item, LayoutContext& ctx)
+{
+    TextLayout::layoutBaseTextBase1(item, ctx);
+    TextLayout::computeTextHighResShape(item, item->mutldata());
+}
 double LyricsLayout::lyricsLineStartX(LyricsLineSegment* item)
 {
     const System* system = item->system();

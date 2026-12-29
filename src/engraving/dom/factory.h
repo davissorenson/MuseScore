@@ -128,6 +128,8 @@ public:
     static Lyrics* createLyrics(DummyParentOr<ChordRest> parent, bool isAccessibleEnabled = true);
     static Lyrics* copyLyrics(const Lyrics& src);
 
+    static LyricsLabel* createLyricsLabel(DummyParentOr<Lyrics> parent, bool isAccessibleEnabled = true);
+
     static LyricsLine* createLyricsLine(DummyParentOr<Lyrics> parent, bool isAccessibleEnabled = true);
     static LyricsLine* copyLyricsLine(const LyricsLine& src);
 

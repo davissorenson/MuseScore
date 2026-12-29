@@ -250,6 +250,7 @@ EngravingItem* Factory::doCreateItem(ElementType type, DummyParentOr<EngravingIt
     case ElementType::GUITAR_BEND:       return new GuitarBend(parentOfTypeOrDummy<Note>(parentItem, dummy));
     case ElementType::TREMOLOBAR:        return new TremoloBar(parentOfTypeOrDummy<Segment>(parentItem, dummy));
     case ElementType::LYRICS:            return new Lyrics(parentOfTypeOrDummy<ChordRest>(parentItem, dummy));
+    case ElementType::LYRICS_LABEL:      return new LyricsLabel(parentOfTypeOrDummy<Lyrics>(parentItem, dummy));
     case ElementType::LYRICSLINE:        return new LyricsLine(parentOfTypeOrDummy<Lyrics>(parentItem, dummy));
     case ElementType::FIGURED_BASS:      return new FiguredBass(parentOfTypeOrDummy<Segment>(parentItem, dummy));
     case ElementType::STEM:              return new Stem(parentOfTypeOrDummy<Chord>(parentItem, dummy));
@@ -473,6 +474,8 @@ MAKE_ITEM_IMPL(LayoutBreak, DummyParentOr<MeasureBase>)
 
 CREATE_ITEM_IMPL(Lyrics, DummyParentOr<ChordRest>)
 COPY_ITEM_IMPL(Lyrics)
+
+CREATE_ITEM_IMPL(LyricsLabel, DummyParentOr<Lyrics>)
 
 CREATE_ITEM_IMPL(LyricsLine, DummyParentOr<Lyrics>)
 COPY_ITEM_IMPL(LyricsLine)

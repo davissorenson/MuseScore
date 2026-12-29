@@ -33,6 +33,7 @@ class Transaction;
 //   Lyrics
 //---------------------------------------------------------
 
+class LyricsLabel;
 class LyricsLine;
 
 class Lyrics final : public TextBase
@@ -53,7 +54,11 @@ public:
     ~Lyrics();
 
     Lyrics* clone() const override { return new Lyrics(*this); }
+    EngravingItem* linkedClone() override;
+    void undoUnlink() override;
     void setOwnershipParent(DummyParentOr<ChordRest> parent) { EngravingItem::setOwnershipParent(parent); }
+    void setScore(Score* s) override;
+    void setTrack(track_idx_t val) override;
     bool acceptDrop(EditData&) const override;
     EngravingItem* drop(Transaction& tx, EditData&) override;
 
@@ -89,6 +94,11 @@ public:
     LyricsLine* separator() const { return m_separator; }
     void setSeparator(LyricsLine* s) { m_separator = s; }
 
+    // The label shown before the text, if any. Owned by the lyrics
+    LyricsLabel* label() const { return m_label; }
+
+    void scanElements(std::function<void(EngravingItem*)> func) override;
+
     bool isMelisma() const;
 
     bool allowTimeAnchor() const override { return false; }
@@ -119,8 +129,34 @@ private:
     Fraction m_ticks;          // if > 0 then draw an underline to tick() + _ticks (melisma)
     LyricsSyllabic m_syllabic = LyricsSyllabic::SINGLE;
     LyricsLine* m_separator = nullptr;
+    LyricsLabel* m_label = nullptr;
     bool m_needRemoveInvalidSegments = false;
     bool m_avoidBarlines = true;
+};
+
+//---------------------------------------------------------
+//   LyricsLabel
+///   Text shown before lyrics, such as a verse number or the name of a singer.
+///   It doesn't affect the alignment of the lyrics.
+///   \cond PLUGIN_API \private \endcond
+//---------------------------------------------------------
+
+class LyricsLabel final : public TextBase
+{
+    OBJECT_ALLOCATOR(engraving, LyricsLabel)
+    DECLARE_CLASSOF(ElementType::LYRICS_LABEL)
+
+public:
+    LyricsLabel(DummyParentOr<Lyrics> parent);
+
+    LyricsLabel* clone() const override { return new LyricsLabel(*this); }
+    void setOwnershipParent(DummyParentOr<Lyrics> parent) { EngravingItem::setOwnershipParent(parent); }
+
+    Lyrics* lyrics() const { return toLyrics(ownershipParent()); }
+
+    bool positionRelativeToNoteheadRest() const override { return false; }
+
+    PropertyValue propertyDefault(Pid id) const override;
 };
 
 //---------------------------------------------------------
