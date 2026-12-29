@@ -1523,6 +1523,7 @@ bool NotationInteraction::updateDropSingle(const PointF& pos, notation::Keyboard
     case ElementType::TREMOLOBAR:
     case ElementType::FIGURED_BASS:
     case ElementType::LYRICS:
+    case ElementType::LYRICS_LABEL:
     case ElementType::FRET_DIAGRAM:
     case ElementType::HARP_DIAGRAM: {
         return prepareDropStandardElement(pos, modifiers);
@@ -1914,6 +1915,7 @@ bool NotationInteraction::doDropSingle(const PointF& pos, notation::KeyboardModi
     case ElementType::TREMOLOBAR:
     case ElementType::FIGURED_BASS:
     case ElementType::LYRICS:
+    case ElementType::LYRICS_LABEL:
     case ElementType::HARP_DIAGRAM:
     case ElementType::STAFFTYPE_CHANGE:
         accepted = doDropStandard(tx);

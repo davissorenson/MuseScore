@@ -60,6 +60,7 @@
 #include "engraving/dom/keysig.h"
 #include "engraving/dom/layoutbreak.h"
 #include "engraving/dom/letring.h"
+#include "engraving/dom/lyrics.h"
 #include "engraving/dom/marker.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
@@ -1551,6 +1552,10 @@ PalettePtr PaletteCreator::newTextPalette(bool defaultPalette)
     expressionText->setXmlText(QT_TRANSLATE_NOOP("palette", "expression"));
     expressionText->setPlacement(PlacementV::BELOW);
     sp->appendElement(expressionText, QT_TRANSLATE_NOOP("palette", "Expression text"))->setElementTranslated(true);
+
+    auto lyricsLabel = makeElement<LyricsLabel>(paletteScore());
+    lyricsLabel->setXmlText(QT_TRANSLATE_NOOP("palette", "Lyrics label"));
+    sp->appendElement(lyricsLabel, QT_TRANSLATE_NOOP("palette", "Lyrics label"))->setElementTranslated(true);
 
     auto is = makeElement<InstrumentChange>(paletteScore());
     is->setXmlText(QT_TRANSLATE_NOOP("palette", "Change instr."));
