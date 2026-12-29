@@ -716,3 +716,42 @@ TEST_F(Engraving_LyricsTests, LabelIsLinkedToParts)
 
     delete score;
 }
+
+static double leftEdgeOnPage(const TextBase* text)
+{
+    return text->pageX() + text->ldata()->bbox().left();
+}
+
+static double rightEdgeOnPage(const TextBase* text)
+{
+    return text->pageX() + text->ldata()->bbox().right();
+}
+
+TEST_F(Engraving_LyricsTests, LabelDoesNotMoveLyrics)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
+    ASSERT_TRUE(score);
+
+    Lyrics* lyrics1 = lyricsAt(score, 0, 1);
+    EditLyrics::addLyrics(score, lyrics1->tick(), 0, u"wider");
+    Lyrics* lyrics2 = lyrics1->chordRest()->lyrics().back();
+    lyrics2->setVerse(1);
+    score->doLayout();
+    const double x1 = lyrics1->pageX() - lyrics1->chordRest()->pageX();
+    const double x2 = lyrics2->pageX() - lyrics2->chordRest()->pageX();
+
+    const LyricsLabel* label1 = addLabel(score, lyrics1, u"1.");
+    const LyricsLabel* label2 = addLabel(score, lyrics2, u"All:");
+    EXPECT_DOUBLE_EQ(lyrics1->pageX() - lyrics1->chordRest()->pageX(), x1);
+    EXPECT_DOUBLE_EQ(lyrics2->pageX() - lyrics2->chordRest()->pageX(), x2);
+
+    // Labels are aligned with each other, to the left of the widest syllable
+    const double pad = score->style().styleAbsolute(Sid::lyricsLabelPad);
+    EXPECT_NEAR(rightEdgeOnPage(label2), leftEdgeOnPage(lyrics2) - pad, 0.01);
+    EXPECT_NEAR(rightEdgeOnPage(label1), rightEdgeOnPage(label2), 0.01);
+
+    // There is room for the labels after the previous lyrics
+    EXPECT_GT(leftEdgeOnPage(label1), rightEdgeOnPage(lyricsAt(score, 0, 0)));
+
+    delete score;
+}

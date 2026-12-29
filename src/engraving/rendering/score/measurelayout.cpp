@@ -61,6 +61,7 @@
 #include "chordlayout.h"
 #include "horizontalspacing.h"
 #include "layoutcontext.h"
+#include "lyricslayout.h"
 #include "mmrestlayout.h"
 #include "modifydom.h"
 #include "parenthesislayout.h"
@@ -292,6 +293,7 @@ void MeasureLayout::layoutMeasure(MeasureBase* currentMB, LayoutContext& ctx)
                         }
                     }
                 }
+                LyricsLayout::layoutLabels(&segment, staffIdx, ctx);
             }
         }
     }

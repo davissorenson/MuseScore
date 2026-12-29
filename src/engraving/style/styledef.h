@@ -195,6 +195,7 @@ enum class Sid : short {
     lyricsLabelFrameFgColor,
     lyricsLabelFrameBgColor,
     lyricsLabelPosition,
+    lyricsLabelPad,
 
     figuredBassFontFamily,
     figuredBassYOffset,

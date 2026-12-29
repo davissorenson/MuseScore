@@ -671,7 +671,8 @@ SkylineLine LyricsLayout::createSkylineForVerse(int verse, bool north, const Lyr
         const LyricsVerse& lyricsVerse = lyricsVerses.at(verse);
         for (Lyrics* lyrics : lyricsVerse.lyrics()) {
             if (lyrics->addToSkyline()) {
-                Shape lyricsShape = lyrics->highResShape().translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
+                Shape lyricsShape
+                    = highResShapeWithLabel(lyrics).translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
                 lyricsSkyline.add(lyricsShape);
             }
         }
@@ -713,7 +714,7 @@ void LyricsLayout::addToSkyline(System* system, staff_idx_t staffIdx, LayoutCont
         for (Lyrics* lyrics : lyricsVerse.lyrics()) {
             if (lyrics->addToSkyline()) {
                 Shape lyricsShape
-                    = lyrics->highResShape().translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
+                    = highResShapeWithLabel(lyrics).translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
                 skyline.north().add(lyricsShape.adjust(0.0, -lyricsVerticalPadding, 0.0, 0.0));
             }
         }
@@ -729,7 +730,7 @@ void LyricsLayout::addToSkyline(System* system, staff_idx_t staffIdx, LayoutCont
         for (Lyrics* lyrics : lyricsVerse.lyrics()) {
             if (lyrics->addToSkyline()) {
                 Shape lyricsShape
-                    = lyrics->highResShape().translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
+                    = highResShapeWithLabel(lyrics).translated(PointF(lyrics->pageX() - systemX, lyrics->yRelativeToStaff()));
                 skyline.south().add(lyricsShape.adjust(0.0, 0.0, 0.0, lyricsVerticalPadding));
             }
         }
@@ -747,6 +748,69 @@ void LyricsLayout::layout(LyricsLabel* item, LayoutContext& ctx)
     TextLayout::layoutBaseTextBase1(item, ctx);
     TextLayout::computeTextHighResShape(item, item->mutldata());
 }
+
+//---------------------------------------------------------
+//   layoutLabels
+//    Labels on the same segment are aligned with each other, to the left of the widest syllable
+//---------------------------------------------------------
+
+void LyricsLayout::layoutLabels(Segment* segment, staff_idx_t staffIdx, LayoutContext& ctx)
+{
+    std::vector<Lyrics*> lyricsWithLabel;
+    for (voice_idx_t voice = 0; voice < VOICES; ++voice) {
+        if (const ChordRest* cr = segment->cr(staffIdx * VOICES + voice)) {
+            for (Lyrics* lyrics : cr->lyrics()) {
+                if (lyrics->label()) {
+                    lyricsWithLabel.push_back(lyrics);
+                }
+            }
+        }
+    }
+    if (lyricsWithLabel.empty()) {
+        return;
+    }
+
+    auto xInSegment = [](const Lyrics* lyrics) { return lyrics->chordRest()->x() + lyrics->ldata()->pos().x(); };
+    double leftEdge = DBL_MAX;
+    for (const Lyrics* lyrics : lyricsWithLabel) {
+        leftEdge = std::min(leftEdge, xInSegment(lyrics) + lyrics->ldata()->bbox().left());
+    }
+
+    const double pad = ctx.conf().styleAbsolute(Sid::lyricsLabelPad);
+    for (Lyrics* lyrics : lyricsWithLabel) {
+        LyricsLabel* label = lyrics->label();
+        layout(label, ctx);
+        LyricsLabel::LayoutData* ldata = label->mutldata();
+        const double x = leftEdge - pad - ldata->bbox().right() - xInSegment(lyrics);
+        const double y = lyrics->ldata()->blocks.front().y() - ldata->blocks.front().y();
+        ldata->setPos(PointF(x, y) + label->defaultPos());
+    }
+}
+
+//---------------------------------------------------------
+//   shapeWithLabel
+//    The shape of the lyrics together with their label, relative to the lyrics.
+//    A label takes no space if it is invisible, or if its automatic placement is off
+//---------------------------------------------------------
+
+Shape LyricsLayout::shapeWithLabel(const Lyrics* lyrics)
+{
+    Shape shape = lyrics->shape();
+    if (const LyricsLabel* label = lyrics->label(); label && label->addToSkyline()) {
+        shape.add(label->shape().translate(label->pos()));
+    }
+    return shape;
+}
+
+Shape LyricsLayout::highResShapeWithLabel(const Lyrics* lyrics)
+{
+    Shape shape = lyrics->highResShape();
+    if (const LyricsLabel* label = lyrics->label(); label && label->addToSkyline()) {
+        shape.add(label->highResShape().translated(label->pos()));
+    }
+    return shape;
+}
+
 double LyricsLayout::lyricsLineStartX(LyricsLineSegment* item)
 {
     const System* system = item->system();

@@ -184,6 +184,7 @@ const std::array<StyleDef::StyleValue, size_t(Sid::STYLES)> StyleDef::styleValue
     styleDef(lyricsLabelFrameFgColor,                    Color::BLACK),
     styleDef(lyricsLabelFrameBgColor,                    Color::transparent),
     styleDef(lyricsLabelPosition,                        AlignH::LEFT),
+    styleDef(lyricsLabelPad,                             0.5_sp),  // the space between a label and its lyrics
 
     styleDef(figuredBassFontFamily,                      String(u"MScoreBC")),
 

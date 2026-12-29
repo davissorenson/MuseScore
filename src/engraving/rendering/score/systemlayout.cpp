@@ -2673,7 +2673,8 @@ static Shape shapeRelativeToStaff(const EngravingItem* item, double systemX)
     // Offsets are applied after centering, so measure from the non-offset position
     const double x = item->pageX() - systemX - item->offset().x();
     const double y = item->isLyrics() ? toLyrics(item)->yRelativeToStaff() - item->offset().y() : item->ldata()->pos().y();
-    return item->ldata()->shape().translated(PointF(x, y));
+    const Shape shape = item->isLyrics() ? LyricsLayout::shapeWithLabel(toLyrics(item)) : item->ldata()->shape();
+    return shape.translated(PointF(x, y));
 }
 
 void SystemLayout::collectCenterableItems(const System* system, std::vector<Gap>& gaps, std::vector<MMRest*>& mmRestsToCenter)

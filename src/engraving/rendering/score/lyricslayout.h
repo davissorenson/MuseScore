@@ -33,6 +33,8 @@ class Lyrics;
 class LyricsLabel;
 class LyricsLine;
 class LyricsLineSegment;
+class Segment;
+class Shape;
 class SkylineLine;
 }
 
@@ -63,6 +65,9 @@ public:
 
     static void computeVerticalPositions(System* system, LayoutContext& ctx);
 
+    static void layoutLabels(Segment* segment, staff_idx_t staffIdx, LayoutContext& ctx);
+    static Shape shapeWithLabel(const Lyrics* lyrics);
+
 private:
     static void createOrRemoveLyricsLine(Lyrics* item, LayoutContext& ctx);
 
@@ -85,6 +90,8 @@ private:
 
     static void addToSkyline(System* system, staff_idx_t staffIdx, LayoutContext& ctx, const LyricsVersesMap& lyricsVersesAbove,
                              const LyricsVersesMap& lyricsVersesBelow);
+
+    static Shape highResShapeWithLabel(const Lyrics* lyrics);
 
     static double lyricsLineStartX(LyricsLineSegment* item);
     static double lyricsLineEndX(LyricsLineSegment* item, const Lyrics* endLyrics = nullptr);
