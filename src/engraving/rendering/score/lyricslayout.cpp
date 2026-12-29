@@ -289,6 +289,12 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
     const MStyle& style = item->style();
 
     double startX = lyricsLineStartX(item);
+    if (item->isSingleEndType() && endLyrics && endLyrics->label() && endLyrics->label()->visible()) {
+        // Start after the label
+        const LyricsLabel* label = endLyrics->label();
+        const double labelRightEdge = label->pageX() - system->pageX() + label->ldata()->bbox().right();
+        startX = std::max(startX, labelRightEdge + style.styleAbsolute(Sid::lyricsLabelPad));
+    }
     double endX = 0.0;
     if (endCR) {
         endX = lyricsLineEndX(item, endLyrics);
@@ -770,10 +776,13 @@ void LyricsLayout::layoutLabels(Segment* segment, staff_idx_t staffIdx, LayoutCo
         return;
     }
 
+    // If a syllable continues a word from the previous system, leave room for its dash after the label
+    const double spaceForDash = ctx.conf().styleAbsolute(Sid::lyricsDashMinLength) + ctx.conf().styleAbsolute(Sid::lyricsDashPad);
     auto xInSegment = [](const Lyrics* lyrics) { return lyrics->chordRest()->x() + lyrics->ldata()->pos().x(); };
     double leftEdge = DBL_MAX;
     for (const Lyrics* lyrics : lyricsWithLabel) {
-        leftEdge = std::min(leftEdge, xInSegment(lyrics) + lyrics->ldata()->bbox().left());
+        const bool continuesWord = lyrics->syllabic() == LyricsSyllabic::MIDDLE || lyrics->syllabic() == LyricsSyllabic::END;
+        leftEdge = std::min(leftEdge, xInSegment(lyrics) + lyrics->ldata()->bbox().left() - (continuesWord ? spaceForDash : 0.0));
     }
 
     const double pad = ctx.conf().styleAbsolute(Sid::lyricsLabelPad);

@@ -755,3 +755,43 @@ TEST_F(Engraving_LyricsTests, LabelDoesNotMoveLyrics)
 
     delete score;
 }
+
+TEST_F(Engraving_LyricsTests, DashStartsAfterLabel)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "editLyrics.mscx");
+    ASSERT_TRUE(score);
+
+    // Split a word between two systems, with a label before its second part
+    ChordRest* cr1 = chordRestAt(score, 0, 3);
+    ChordRest* cr2 = chordRestAt(score, 1, 0);
+    EditLyrics::addLyrics(score, cr1->tick(), 0, u"Al");
+    EditLyrics::addLyrics(score, cr2->tick(), 0, u"le");
+    cr1->lyrics().back()->setSyllabic(LyricsSyllabic::BEGIN);
+    Lyrics* lyrics = cr2->lyrics().back();
+    lyrics->setSyllabic(LyricsSyllabic::END);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        measureAt(score, 0)->undoSetLineBreak(true);
+    });
+    const LyricsLabel* label = addLabel(score, lyrics, u"2.");
+
+    const MStyle& style = score->style();
+    for (LyricsDashSystemStart dashStart : { LyricsDashSystemStart::STANDARD, LyricsDashSystemStart::UNDER_HEADER,
+                                             LyricsDashSystemStart::UNDER_FIRST_NOTE }) {
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+            score->undoChangeStyleVal(Sid::lyricsDashPosAtStartOfSystem, int(dashStart));
+        });
+
+        const LyricsLine* line = cr1->lyrics().back()->separator();
+        ASSERT_TRUE(line);
+        ASSERT_EQ(line->spannerSegments().size(), 2);
+        const LyricsLineSegment* segment = toLyricsLineSegment(line->spannerSegments().back());
+        ASSERT_EQ(segment->ldata()->dashes().size(), 1);
+
+        const LineF& dash = segment->ldata()->dashes().front();
+        EXPECT_GE(segment->pageX() + dash.x1(), rightEdgeOnPage(label) + style.styleAbsolute(Sid::lyricsLabelPad) - 0.01);
+        EXPECT_LE(segment->pageX() + dash.x2(), leftEdgeOnPage(lyrics) + 0.01);
+        EXPECT_GE(dash.x2() - dash.x1(), style.styleAbsolute(Sid::lyricsDashMinLength) - 0.01);
+    }
+
+    delete score;
+}
