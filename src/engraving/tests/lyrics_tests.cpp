@@ -572,3 +572,74 @@ TEST_F(Engraving_LyricsTests, AddLyrics)
 
     delete score;
 }
+
+// dashesOverVoltas.mscx, in quarters: m1 (start repeat) - - "a-" -, m2 - - - "b-" / "c-",
+// m3 (1st volta) - - - -, m4 m5 (2nd volta) "c" - - - - - "a" -, m6 (3rd volta) - - "b" -, m7 (repeated) is empty.
+// The verses are "a" 1, "b" 2, "c" 3
+//
+// dashesOverJumps.mscx, in halves: m1 (start repeat) - "a-", m2 (1st volta) - -, m3 (2nd volta, To Coda) - -,
+// m4 (D.C. al Coda) - -, m5 (on the next system, coda) - "a". A partial line has the dashes in m5.
+// After a section break: m6 (To Coda) - -, m7 - -, m8 (coda, D.C. al Coda) - -
+
+// The indices of the first and last measure of each range
+using PlayedRanges = std::vector<std::pair<int, int> >;
+
+static PlayedRanges playedRanges(const Score* score, size_t from, size_t to)
+{
+    PlayedRanges ranges;
+    for (const MeasureRange& range : measuresPlayedBetween(score->measureAtIdx(from), score->measureAtIdx(to))) {
+        ranges.emplace_back(range.first->measureIndex(), range.last->measureIndex());
+    }
+    return ranges;
+}
+
+TEST_F(Engraving_LyricsTests, MeasuresPlayedBetweenOverVoltas)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "dashesOverVoltas.mscx");
+    ASSERT_TRUE(score);
+
+    EXPECT_EQ(playedRanges(score, 0, 0), PlayedRanges({ { 0, 0 } }));
+    EXPECT_EQ(playedRanges(score, 0, 2), PlayedRanges({ { 0, 2 } }));
+    EXPECT_EQ(playedRanges(score, 0, 4), PlayedRanges({ { 0, 1 }, { 3, 4 } }));
+    EXPECT_EQ(playedRanges(score, 1, 5), PlayedRanges({ { 1, 1 }, { 5, 5 } }));
+    // From one volta to another
+    EXPECT_TRUE(playedRanges(score, 2, 3).empty());
+    EXPECT_TRUE(playedRanges(score, 3, 5).empty());
+    // Into another repeated section
+    EXPECT_TRUE(playedRanges(score, 5, 6).empty());
+    // Backwards
+    EXPECT_TRUE(playedRanges(score, 2, 0).empty());
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, MeasuresPlayedBetweenOverJumps)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "dashesOverJumps.mscx");
+    ASSERT_TRUE(score);
+
+    // Over the 1st volta, and from there to the coda
+    EXPECT_EQ(playedRanges(score, 0, 4), PlayedRanges({ { 0, 0 }, { 2, 2 }, { 4, 4 } }));
+    // Played through the first time, and with a jump the second time
+    EXPECT_EQ(playedRanges(score, 5, 7), PlayedRanges({ { 5, 7 } }));
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, SearchNextLyricsOverVoltas)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "dashesOverVoltas.mscx");
+    ASSERT_TRUE(score);
+
+    Segment* from = chordRestAt(score, 1, 3)->segment();
+    const Lyrics* inSecondVolta = chordRestAt(score, 4, 2)->lyrics(0, PlacementV::BELOW);
+    const Lyrics* inThirdVolta = chordRestAt(score, 5, 2)->lyrics(1, PlacementV::BELOW);
+    ASSERT_TRUE(inSecondVolta && inThirdVolta);
+
+    EXPECT_EQ(searchNextLyrics(from, 0, 0, PlacementV::BELOW), inSecondVolta);
+    EXPECT_EQ(searchNextLyrics(from, 0, 1, PlacementV::BELOW), inThirdVolta);
+    // The 3rd volta isn't played after the 1st
+    EXPECT_FALSE(searchNextLyrics(chordRestAt(score, 2, 0)->segment(), 0, 1, PlacementV::BELOW));
+
+    delete score;
+}

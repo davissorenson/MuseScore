@@ -1704,6 +1704,61 @@ bool isValidBarLineForRepeatSection(const Segment* firstSeg, const Segment* seco
     return segEndsWithBl && adjacentAndSecondShareSegment;
 }
 
+/// Returns the measures, including from and to, which are played on the way from one to the other, as ranges
+/// of consecutive measures: there are several ranges if playback jumps over measures, e.g. over a 1st volta.
+/// Returns nothing if "to" can't be reached by only playing and jumping forwards, without entering another
+/// repeated section.
+std::vector<MeasureRange> measuresPlayedBetween(const Measure* from, const Measure* to)
+{
+    if (to->tick() < from->tick()) {
+        return {};
+    }
+
+    auto contains = [](const RepeatSegment* rs, const Measure* measure) {
+        return !rs->isEmpty()
+               && rs->firstMeasure()->tick() <= measure->tick()
+               && measure->tick() < rs->lastMeasure()->endTick();
+    };
+
+    const Score* score = from->score();
+    const RepeatList& repeatList = score->repeatList(true, false);
+
+    std::vector<MeasureRange> result;
+    for (auto startIt = repeatList.begin(); startIt != repeatList.end(); ++startIt) {
+        if (!contains(*startIt, from)) {
+            continue;
+        }
+
+        std::vector<MeasureRange> ranges;
+        const Measure* first = from;
+        for (auto it = startIt; it != repeatList.end() && !(*it)->isEmpty(); ++it) {
+            if (it != startIt) {
+                const Measure* lastPlayed = ranges.back().last;
+                first = score->tick2measureMM((*it)->firstMeasure()->tick());
+                if (!first || first->tick() <= lastPlayed->tick() || first == lastPlayed->nextMeasureMM()) {
+                    // Jumping backwards, or entering another repeated section
+                    break;
+                }
+            }
+            if (contains(*it, to)) {
+                ranges.push_back({ first, to });
+                // If there are several ways, prefer the one with the fewest jumps
+                if (result.empty() || ranges.size() < result.size()) {
+                    result = ranges;
+                }
+                break;
+            }
+            const Measure* last = score->tick2measureMM((*it)->lastMeasure()->tick());
+            if (!last) {
+                break;
+            }
+            ranges.push_back({ first, last });
+        }
+    }
+
+    return result;
+}
+
 PartialLyricsLine* findPrevPartialLyricsLineDash(Lyrics* lyrics)
 {
     Score* score = lyrics->score();
@@ -1864,9 +1919,16 @@ Lyrics* searchNextLyrics(Segment* s, staff_idx_t staffIdx, int verse, PlacementV
 {
     Lyrics* l = nullptr;
     const Segment* originalSeg = s;
+    const Measure* measure = nullptr;
+    bool isPlayedAfter = false;
     while ((s = s->next1(SegmentType::ChordRest))) {
-        if (!segmentsAreAdjacent(originalSeg, s)) {
-            return nullptr;
+        if (s->measure() != measure) {
+            measure = s->measure();
+            isPlayedAfter = segmentsAreAdjacent(originalSeg, s)
+                            || !measuresPlayedBetween(originalSeg->measure(), measure).empty();
+        }
+        if (!isPlayedAfter) {
+            continue;
         }
 
         track_idx_t strack = staffIdx * VOICES;

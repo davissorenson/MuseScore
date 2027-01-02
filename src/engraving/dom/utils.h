@@ -124,6 +124,12 @@ extern bool segmentsAreAdjacent(const Segment* firstSeg, const Segment* secondSe
 extern bool segmentsAreInDifferentRepeatSegments(const Segment* firstSeg, const Segment* secondSeg);
 extern bool isValidBarLineForRepeatSection(const Segment* firstSeg, const Segment* secondSeg);
 
+struct MeasureRange {
+    const Measure* first = nullptr;
+    const Measure* last = nullptr;
+};
+extern std::vector<MeasureRange> measuresPlayedBetween(const Measure* from, const Measure* to);
+
 extern PartialLyricsLine* findPrevPartialLyricsLineDash(Lyrics* lyrics);
 
 extern bool isElementInFretBox(const EngravingItem* item);
