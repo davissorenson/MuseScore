@@ -67,6 +67,15 @@ private:
     static void layoutMelismaLine(LyricsLineSegment* item);
     static void layoutDashes(LyricsLineSegment* item);
 
+    struct DashSpan {
+        double startX = 0.0;
+        double endX = 0.0;
+        bool startsAfterJump = false;
+        bool endsBeforeJump = false;
+    };
+    static std::vector<DashSpan> splitAtJumps(const LyricsLineSegment* item, Lyrics* endLyrics, const DashSpan& line);
+    static std::vector<LineF> createDashes(const LyricsLineSegment* item, DashSpan& span);
+
     static Lyrics* findNextLyrics(const ChordRest* endChordRest, int verseNumber, std::optional<PlacementV> placement = std::nullopt);
 
     static void computeVerticalPositions(staff_idx_t staffIdx, System* system, LayoutContext& ctx);

@@ -33,6 +33,7 @@
 #include "dom/staff.h"
 #include "dom/stafftype.h"
 #include "dom/system.h"
+#include "dom/utils.h"
 
 #include "tlayout.h"
 #include "textlayout.h"
@@ -209,18 +210,21 @@ void LyricsLayout::layout(LyricsLineSegment* item, LayoutContext& ctx)
     LyricsLineSegment::LayoutData* ldata = item->mutldata();
     ldata->clearDashes();
     ldata->clearReferenceLyrics();
+    ldata->setShape(Shape(RectF(), item));
 
     if (item->lyricsLine()->isEndMelisma()) {
         layoutMelismaLine(item);
     } else {
         layoutDashes(item);
     }
+}
 
+static RectF lineRect(const LyricsLineSegment* item, double startX, double endX)
+{
     double halfLineWidth = item->absoluteFromSpatium(item->lineWidth());
-    RectF rect(PointF(), item->pos2());
+    RectF rect(PointF(startX, 0.0), PointF(endX, 0.0));
     rect.adjust(0.0, -halfLineWidth, 0.0, halfLineWidth);
-
-    ldata->setShape(Shape(rect, item));
+    return rect;
 }
 
 void LyricsLayout::layoutMelismaLine(LyricsLineSegment* item)
@@ -254,6 +258,7 @@ void LyricsLayout::layoutMelismaLine(LyricsLineSegment* item)
     item->setPos2(PointF(endX - startX, 0.0));
 
     item->mutldata()->addDash(LineF(PointF(), item->pos2()));
+    item->mutldata()->setShape(Shape(lineRect(item, 0.0, item->pos2().x()), item));
 }
 
 void LyricsLayout::layoutDashes(LyricsLineSegment* item)
@@ -286,7 +291,6 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
     if (!system) {
         return;
     }
-    const MStyle& style = item->style();
 
     double startX = lyricsLineStartX(item);
     double endX = 0.0;
@@ -298,10 +302,87 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
 
     adjustLyricsLineYOffset(item, endLyrics);
 
-    item->mutldata()->setPosX(startX);
-    item->setPos2(PointF(endX - startX, 0.0));
+    std::vector<DashSpan> spans = splitAtJumps(item, endLyrics, { startX, endX });
 
-    bool isDashOnFirstSyllable = lyricsLine->tick2() == system->firstMeasure()->tick();
+    LyricsLineSegment::LayoutData* ldata = item->mutldata();
+    ldata->setPosX(startX);
+    item->setPos2(PointF());
+
+    Shape shape;
+    for (DashSpan& span : spans) {
+        const std::vector<LineF> dashes = createDashes(item, span);
+        if (shape.empty()) {
+            ldata->setPosX(span.startX);
+        }
+        const double spanX = span.startX - ldata->pos().x();
+        for (const LineF& dash : dashes) {
+            ldata->addDash(dash.translated(PointF(spanX, 0.0)));
+        }
+        item->setPos2(PointF(span.endX - ldata->pos().x(), 0.0));
+        shape.add(lineRect(item, spanX, item->pos2().x()), item);
+    }
+    if (!shape.empty()) {
+        ldata->setShape(shape);
+    }
+}
+
+/// Cuts the measures which aren't played between the syllables out of the line, e.g. a 1st volta on the way
+/// to the 2nd volta
+std::vector<LyricsLayout::DashSpan> LyricsLayout::splitAtJumps(const LyricsLineSegment* item, Lyrics* endLyrics,
+                                                               const DashSpan& line)
+{
+    const Lyrics* startLyrics = item->lyrics();
+    if (!startLyrics || !endLyrics) {
+        return { line };
+    }
+
+    const System* system = item->system();
+    const Fraction systemStart = system->firstMeasure()->tick();
+    const Fraction systemEnd = system->endTick();
+    const bool leading = item->style().styleV(Sid::lyricsDashPosAtStartOfSystem).value<LyricsDashSystemStart>()
+                         != LyricsDashSystemStart::UNDER_FIRST_NOTE;
+
+    const std::vector<MeasureRange> playedRanges = measuresPlayedBetween(startLyrics->segment()->measure(),
+                                                                         endLyrics->segment()->measure());
+    if (playedRanges.size() <= 1) {
+        return { line };
+    }
+
+    const bool hasPartialLine = findPrevPartialLyricsLineDash(endLyrics);
+
+    std::vector<DashSpan> spans;
+    for (const MeasureRange& range : playedRanges) {
+        if (range.last->endTick() <= systemStart || range.first->tick() >= systemEnd) {
+            continue;
+        }
+        const bool isLastRange = range.last == playedRanges.back().last;
+        if (isLastRange && hasPartialLine) {
+            // The dashes after the last jump have already been added as a partial line
+            continue;
+        }
+        DashSpan span = line;
+        if (range.first != playedRanges.front().first && range.first->tick() >= systemStart) {
+            span.startX = range.first->firstNoteRestSegmentX(leading);
+            span.startsAfterJump = true;
+        }
+        if (!isLastRange && range.last->endTick() <= systemEnd) {
+            span.endX = range.last->endingXForOpenEndedLines();
+            span.endsBeforeJump = true;
+        }
+        spans.push_back(span);
+    }
+
+    return spans;
+}
+
+/// Returns the dashes relative to the start of the span, which is extended if it's too short for a dash
+std::vector<LineF> LyricsLayout::createDashes(const LyricsLineSegment* item, DashSpan& span)
+{
+    const MStyle& style = item->style();
+    double& startX = span.startX;
+    double& endX = span.endX;
+
+    bool isDashOnFirstSyllable = item->lyricsLine()->tick2() == item->system()->firstMeasure()->tick();
     const double userStart = startX + item->offset().x();
     const double userEnd = endX + item->userOff2().x();
     double curLength = userEnd - userStart;
@@ -323,26 +404,28 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
 
     if (curLength < dashMinLength && dashCount > 0) {
         double diff = dashMinLength - curLength;
-        if (isDashOnFirstSyllable) {
+        if (isDashOnFirstSyllable || span.startsAfterJump) {
             startX -= diff;
+        } else if (span.endsBeforeJump) {
+            endX += diff;
         } else {
             startX -= 0.5 * diff;
             endX += 0.5 * diff;
         }
-        item->mutldata()->setPosX(startX);
-        item->setPos2(PointF(endX - startX, 0.0));
         curLength = endX - startX;
     }
 
     double dashWidth = std::min(curLength, style.styleAbsolute(Sid::lyricsDashMaxLength));
 
     LyricsDashSystemStart lyricsDashSystemStart = style.styleV(Sid::lyricsDashPosAtStartOfSystem).value<LyricsDashSystemStart>();
-    bool dashesLeftAligned = lyricsDashSystemStart != LyricsDashSystemStart::STANDARD && !item->isSingleBeginType();
+    bool dashesLeftAligned = lyricsDashSystemStart != LyricsDashSystemStart::STANDARD
+                             && (!item->isSingleBeginType() || span.startsAfterJump);
     double dashDist = curLength / (dashesLeftAligned || firstAndLastGapAreHalf ? dashCount : dashCount + 1);
+    std::vector<LineF> dashes;
     double xDash = 0.0;
     if (dashesLeftAligned) {
         for (int i = 0; i < dashCount; ++i) {
-            item->mutldata()->addDash(LineF(PointF(xDash, 0.0), PointF(xDash + dashWidth, 0.0)));
+            dashes.push_back(LineF(PointF(xDash, 0.0), PointF(xDash + dashWidth, 0.0)));
             xDash += dashDist;
         }
     } else {
@@ -352,9 +435,11 @@ void LyricsLayout::layoutDashes(LyricsLineSegment* item)
             } else {
                 xDash += dashDist;
             }
-            item->mutldata()->addDash(LineF(PointF(xDash - 0.5 * dashWidth, 0.0), PointF(xDash + 0.5 * dashWidth, 0.0)));
+            dashes.push_back(LineF(PointF(xDash - 0.5 * dashWidth, 0.0), PointF(xDash + 0.5 * dashWidth, 0.0)));
         }
     }
+
+    return dashes;
 }
 
 Lyrics* LyricsLayout::findNextLyrics(const ChordRest* endChordRest, int verseNumber, std::optional<PlacementV> placement)

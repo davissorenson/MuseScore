@@ -20,13 +20,17 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <set>
+
 #include <gtest/gtest.h>
 
 #include "engraving/dom/factory.h"
+#include "engraving/dom/layoutbreak.h"
 #include "engraving/dom/lyrics.h"
 #include "engraving/dom/masterscore.h"
 #include "engraving/dom/measure.h"
 #include "engraving/dom/segment.h"
+#include "engraving/dom/system.h"
 #include "engraving/dom/utils.h"
 #include "engraving/editing/editdata.h"
 #include "engraving/editing/editlyrics.h"
@@ -640,6 +644,200 @@ TEST_F(Engraving_LyricsTests, SearchNextLyricsOverVoltas)
     EXPECT_EQ(searchNextLyrics(from, 0, 1, PlacementV::BELOW), inThirdVolta);
     // The 3rd volta isn't played after the 1st
     EXPECT_FALSE(searchNextLyrics(chordRestAt(score, 2, 0)->segment(), 0, 1, PlacementV::BELOW));
+
+    delete score;
+}
+
+// The indices of the measures in which the line has dashes, for each system
+using DashMeasures = std::vector<std::set<int> >;
+
+static DashMeasures measuresWithDashes(const LyricsLine* line)
+{
+    DashMeasures result;
+    for (const SpannerSegment* spannerSegment : line->spannerSegments()) {
+        const LyricsLineSegment* segment = toLyricsLineSegment(spannerSegment);
+        std::set<int> indices;
+        for (const LineF& dash : segment->ldata()->dashes()) {
+            const double dashX = segment->pageX() + 0.5 * (dash.x1() + dash.x2());
+            for (const MeasureBase* measure : segment->system()->measures()) {
+                if (measure->pageX() <= dashX && dashX < measure->pageX() + measure->width()) {
+                    indices.insert(toMeasure(measure)->measureIndex());
+                }
+            }
+        }
+        result.push_back(indices);
+    }
+    return result;
+}
+
+static void addLineBreak(Score* score, size_t measureIndex)
+{
+    Measure* measure = score->measureAtIdx(measureIndex);
+    LayoutBreak* lineBreak = Factory::createLayoutBreak(measure);
+    lineBreak->setLayoutBreakType(LayoutBreakType::LINE);
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        score->undoAddElement(lineBreak);
+    });
+}
+
+TEST_F(Engraving_LyricsTests, DashesOverVoltas)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "dashesOverVoltas.mscx");
+    ASSERT_TRUE(score);
+
+    const LyricsLine* toSecondVolta = chordRestAt(score, 0, 2)->lyrics(0, PlacementV::BELOW)->separator();
+    const LyricsLine* toThirdVolta = chordRestAt(score, 1, 3)->lyrics(1, PlacementV::BELOW)->separator();
+    ASSERT_TRUE(toSecondVolta && toThirdVolta);
+
+    EXPECT_EQ(measuresWithDashes(toSecondVolta), DashMeasures({ { 0, 1, 3, 4 } }));
+    EXPECT_EQ(measuresWithDashes(toThirdVolta), DashMeasures({ { 1, 5 } }));
+
+    // The line takes no space in the skipped volta
+    const Measure* firstVolta = score->measureAtIdx(2);
+    const LyricsLineSegment* segment = toLyricsLineSegment(toSecondVolta->frontSegment());
+    ASSERT_EQ(segment->shape().elements().size(), 2);
+    for (const ShapeElement& rect : segment->shape().elements()) {
+        EXPECT_TRUE(segment->pageX() + rect.right() <= firstVolta->pageX()
+                    || segment->pageX() + rect.left() >= firstVolta->pageX() + firstVolta->width());
+    }
+
+    // Inside the 2nd volta
+    addLineBreak(score, 3);
+    EXPECT_EQ(measuresWithDashes(toSecondVolta), DashMeasures({ { 0, 1, 3 }, { 4 } }));
+    EXPECT_EQ(measuresWithDashes(toThirdVolta), DashMeasures({ { 1 }, { 5 } }));
+    segment = toLyricsLineSegment(toSecondVolta->backSegment());
+    EXPECT_NEAR(segment->ldata()->pos().x(), segment->system()->firstNoteRestSegmentX(true), 0.01);
+
+    // Before the jump
+    addLineBreak(score, 0);
+    EXPECT_EQ(measuresWithDashes(toSecondVolta), DashMeasures({ { 0 }, { 1, 3 }, { 4 } }));
+
+    // Before and after the 1st volta
+    addLineBreak(score, 1);
+    addLineBreak(score, 2);
+    EXPECT_EQ(measuresWithDashes(toSecondVolta), DashMeasures({ { 0 }, { 1 }, {}, { 3 }, { 4 } }));
+    EXPECT_EQ(measuresWithDashes(toThirdVolta), DashMeasures({ { 1 }, {}, {}, { 5 } }));
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, DashesOverVoltasWhileAddingSyllables)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "dashesOverVoltas.mscx");
+    ASSERT_TRUE(score);
+
+    auto addSyllable = [score](ChordRest* chordRest, LyricsSyllabic syllabic) {
+        Lyrics* lyrics = Factory::createLyrics(chordRest);
+        lyrics->setTrack(chordRest->track());
+        lyrics->setVerse(3);
+        lyrics->setSyllabic(syllabic);
+        lyrics->setXmlText(u"d");
+        score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+            score->undoAddElement(lyrics);
+        });
+        return lyrics;
+    };
+
+    // Without a next syllable, the dashes end at the jump
+    const Lyrics* from = addSyllable(chordRestAt(score, 1, 1), LyricsSyllabic::BEGIN);
+    ASSERT_TRUE(from->separator());
+    EXPECT_EQ(measuresWithDashes(from->separator()), DashMeasures({ { 1 } }));
+
+    addSyllable(chordRestAt(score, 5, 2), LyricsSyllabic::END);
+    ASSERT_TRUE(from->separator());
+    EXPECT_EQ(measuresWithDashes(from->separator()), DashMeasures({ { 1, 5 } }));
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, DashesOverVoltasNextToSyllables)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "dashesOverVoltas.mscx");
+    ASSERT_TRUE(score);
+
+    // Longer than the space between the syllables and the jump
+    score->style().set(Sid::lyricsDashMinLength, Spatium(15.0));
+    score->style().set(Sid::lyricsDashMaxLength, Spatium(15.0));
+    score->setLayoutAll();
+    score->doLayout();
+
+    const Lyrics* from = chordRestAt(score, 1, 3)->lyrics(2, PlacementV::BELOW);
+    const Lyrics* to = chordRestAt(score, 3, 0)->lyrics(2, PlacementV::BELOW);
+    ASSERT_TRUE(from && from->separator() && to);
+
+    const LyricsLineSegment* segment = toLyricsLineSegment(from->separator()->frontSegment());
+    const std::vector<LineF>& dashes = segment->ldata()->dashes();
+    ASSERT_EQ(dashes.size(), 2);
+    EXPECT_GT(segment->pageX() + dashes.front().x1(), from->pageX() + from->shape().right());
+    EXPECT_LT(segment->pageX() + dashes.back().x2(), to->pageX() + to->shape().left());
+    for (const LineF& dash : dashes) {
+        EXPECT_NEAR(dash.x2() - dash.x1(), score->style().styleAbsolute(Sid::lyricsDashMinLength), 0.01);
+    }
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, DashesOverVoltasUnderFirstNote)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "dashesOverVoltas.mscx");
+    ASSERT_TRUE(score);
+
+    score->style().set(Sid::lyricsDashPosAtStartOfSystem, static_cast<int>(LyricsDashSystemStart::UNDER_FIRST_NOTE));
+    score->setLayoutAll();
+    score->doLayout();
+
+    const Lyrics* from = chordRestAt(score, 1, 3)->lyrics(1, PlacementV::BELOW);
+    ASSERT_TRUE(from && from->separator());
+
+    const LyricsLineSegment* segment = toLyricsLineSegment(from->separator()->frontSegment());
+    const std::vector<LineF>& dashes = segment->ldata()->dashes();
+    ASSERT_EQ(dashes.size(), 2);
+    EXPECT_NEAR(segment->pageX() + dashes.back().x1(), chordRestAt(score, 5, 0)->pageX(), 0.01);
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, DashesOverVoltasWithPartialLine)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "dashesOverVoltas.mscx");
+    ASSERT_TRUE(score);
+
+    const Lyrics* from = lyricsAt(score, 0, 2);
+    const Lyrics* to = lyricsAt(score, 4, 2);
+    ASSERT_TRUE(from && from->separator() && to);
+
+    // Dashes from the start of the 2nd volta to the next syllable
+    PartialLyricsLine* partialLine = Factory::createPartialLyricsLine(score->dummy());
+    partialLine->setTick(score->measureAtIdx(3)->tick());
+    partialLine->setTick2(to->tick());
+    partialLine->setTrack(to->track());
+    partialLine->setTrack2(to->track());
+    score->transactionManager()->transaction(TranslatableString::untranslatable("Engraving lyrics tests"), [&](Transaction&) {
+        score->undoAddElement(partialLine);
+    });
+    EXPECT_EQ(measuresWithDashes(partialLine), DashMeasures({ { 3, 4 } }));
+    EXPECT_EQ(measuresWithDashes(from->separator()), DashMeasures({ { 0, 1 } }));
+
+    // Inside the 2nd volta
+    addLineBreak(score, 3);
+    EXPECT_EQ(measuresWithDashes(partialLine), DashMeasures({ { 3 }, { 4 } }));
+    EXPECT_EQ(measuresWithDashes(from->separator()), DashMeasures({ { 0, 1 }, {} }));
+
+    delete score;
+}
+
+TEST_F(Engraving_LyricsTests, DashesOverSeveralJumpsWithPartialLine)
+{
+    MasterScore* score = ScoreRW::readScore(LYRICS_DATA_DIR + "dashesOverJumps.mscx");
+    ASSERT_TRUE(score);
+
+    const Lyrics* from = lyricsAt(score, 0, 1);
+    ASSERT_TRUE(from && from->separator());
+    const std::vector<PartialLyricsLine*> partialLines = partialLyricsLines(score);
+    ASSERT_EQ(partialLines.size(), 1);
+
+    EXPECT_EQ(measuresWithDashes(partialLines.front()), DashMeasures({ { 4 } }));
+    EXPECT_EQ(measuresWithDashes(from->separator()), DashMeasures({ { 0, 2 }, {} }));
 
     delete score;
 }
